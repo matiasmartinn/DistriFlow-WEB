@@ -4,7 +4,7 @@ import { CustomersPageContainer } from './container/customers-page-container';
 
 export function CustomersPage() {
   return (
-    <Page title="Clientes" description="Comercios del tenant con sus datos de contacto y lista de precios.">
+    <Page title="Clientes" description="Comercios de la distribuidora con contacto, dirección y precios.">
       <CustomersPageContainer />
     </Page>
   );

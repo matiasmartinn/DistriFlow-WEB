@@ -3,10 +3,11 @@ import { useQuery } from '@tanstack/react-query';
 import type { ProblemDetails } from 'app/api';
 import type { CustomerDto } from 'shared/models/api-models';
 
-import { customersService } from '../services/customers.service';
+import { customersService } from '../services';
+import { customersQueryKeys } from './query-keys';
 
 export const useCustomers = () =>
   useQuery<CustomerDto[], ProblemDetails>({
-    queryKey: ['customers'],
+    queryKey: customersQueryKeys.all,
     queryFn: customersService.getAll,
   });

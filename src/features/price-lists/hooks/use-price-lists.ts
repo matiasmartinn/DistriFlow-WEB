@@ -5,8 +5,9 @@ import type { PriceListDto } from 'shared/models/api-models';
 
 import { priceListsService } from '../services/price-lists.service';
 
-export const usePriceLists = () =>
+export const usePriceLists = (enabled = true) =>
   useQuery<PriceListDto[], ProblemDetails>({
     queryKey: ['price-lists'],
     queryFn: priceListsService.getAll,
+    enabled,
   });
