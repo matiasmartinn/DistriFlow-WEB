@@ -1,5 +1,12 @@
-function App() {
-  return <>hola</>;
-}
+import { RouterProvider } from 'react-router-dom';
 
-export default App;
+import { AppProviders } from 'app/providers/app-providers';
+import { router } from 'app/router/router';
+
+export function App() {
+  return (
+    <AppProviders>
+      <RouterProvider router={router} />
+    </AppProviders>
+  );
+}
