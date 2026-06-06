@@ -440,6 +440,18 @@ p {
   background: white;
 }
 
+.button-danger {
+  border-color: #fecaca;
+  color: #b91c1c;
+  background: #fef2f2;
+}
+
+.button-success {
+  border-color: #a7f3d0;
+  color: #047857;
+  background: #ecfdf5;
+}
+
 .button-small {
   min-height: 32px;
   padding-inline: 11px;
@@ -465,6 +477,24 @@ p {
 
 .search-input {
   width: min(280px, 100%);
+}
+
+.card-toolbar,
+.row-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.modal-note {
+  margin: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 13px;
+  color: var(--color-text-secondary);
+  background: #f8fafc;
+  font-size: 13px;
+  line-height: 1.6;
 }
 
 .search-input:focus,
@@ -797,6 +827,11 @@ p {
 
   .search-input {
     width: 100%;
+  }
+
+  .card-toolbar {
+    align-items: stretch;
+    flex-direction: column;
   }
 
   .auth-card {
