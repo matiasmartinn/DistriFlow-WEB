@@ -1,25 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { z } from 'zod';
 
 import { getProblemMessage } from 'app/api';
 
-import { useCreateUser } from '../hooks/use-users';
-
-const createUserSchema = z
-  .object({
-    name: z.string().min(2, 'Ingresá el nombre completo.'),
-    email: z.string().email('Ingresá un email válido.'),
-    role: z.enum(['Administrator', 'SalesRep']),
-    password: z.string().min(8, 'La contraseña debe tener al menos 8 caracteres.'),
-    confirmPassword: z.string(),
-  })
-  .refine((values) => values.password === values.confirmPassword, {
-    message: 'Las contraseñas no coinciden.',
-    path: ['confirmPassword'],
-  });
-
-type CreateUserFormValues = z.infer<typeof createUserSchema>;
+import { useCreateUser } from '../hooks';
+import { createUserSchema } from '../schema/create-user.schema';
+import type { CreateUserFormValues } from '../schema/create-user.schema';
 
 interface CreateUserFormProps {
   onCancel: () => void;
@@ -59,7 +45,7 @@ export function CreateUserForm({ onCancel, onSuccess }: CreateUserFormProps) {
     <form className="form-stack" onSubmit={onSubmit}>
       <label className="field">
         <span>Nombre completo</span>
-        <input {...register('name')} />
+        <input autoFocus {...register('name')} />
         {errors.name ? <small>{errors.name.message}</small> : null}
       </label>
       <label className="field">

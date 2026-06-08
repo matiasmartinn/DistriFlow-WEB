@@ -4,7 +4,10 @@ import { UsersPageContainer } from './container/users-page-container';
 
 export function UsersPage() {
   return (
-    <Page title="Usuarios" description="Gestión de administradores y preventistas de la distribuidora.">
+    <Page
+      title="Usuarios"
+      description="Gestión administrativa de accesos, roles y estado del equipo."
+    >
       <UsersPageContainer />
     </Page>
   );

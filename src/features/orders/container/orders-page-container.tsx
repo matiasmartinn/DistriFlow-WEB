@@ -57,7 +57,7 @@ export function OrdersPageContainer() {
 
   const orders = useOrders(filters);
   const customers = useCustomers();
-  const users = useUsers(isAdministrator);
+  const users = useUsers({}, isAdministrator);
   const products = useProducts({ status: 'Active' });
   const selectedOrder = useOrder(selectedOrderId);
   const removeOrderLine = useRemoveOrderLine();

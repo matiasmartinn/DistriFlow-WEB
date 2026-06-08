@@ -1,25 +1,15 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 
 import type { ProblemDetails } from 'app/api';
 import type { PagedResponseDto, UserDto } from 'shared/models/api-models';
 
-import { usersService } from '../services/users.service';
-import type { CreateUserRequestDto } from '../services/users.service';
+import { usersService } from '../services';
+import type { UserListFilters } from '../services';
+import { usersQueryKeys } from './query-keys';
 
-const usersQueryKey = ['users'] as const;
-
-export const useUsers = (enabled = true) =>
+export const useUsers = (filters: UserListFilters = {}, enabled = true) =>
   useQuery<PagedResponseDto<UserDto>, ProblemDetails>({
-    queryKey: usersQueryKey,
-    queryFn: usersService.getPaged,
+    queryKey: usersQueryKeys.list(filters),
+    queryFn: () => usersService.getPaged(filters),
     enabled,
   });
-
-export const useCreateUser = () => {
-  const queryClient = useQueryClient();
-
-  return useMutation<UserDto, ProblemDetails, CreateUserRequestDto>({
-    mutationFn: usersService.create,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: usersQueryKey }),
-  });
-};
