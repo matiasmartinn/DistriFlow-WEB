@@ -46,9 +46,9 @@ export function LoginPage() {
 
   const onSubmit = handleSubmit((values) => {
     login.mutate(values, {
-      onSuccess: async (response) => {
+      onSuccess: (response) => {
+        queryClient.clear();
         setLogin(response);
-        await queryClient.invalidateQueries({ queryKey: ['auth', 'current-user'] });
         navigate(PATHS.app.dashboard, { replace: true });
       },
     });

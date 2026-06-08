@@ -1,6 +1,7 @@
 import axios, { AxiosError } from 'axios';
 
 import type { ProblemDetails } from './problem-details';
+import { queryClient } from './query-client';
 import { useAuthStore } from 'store/auth-store';
 
 const baseURL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:5106/api';
@@ -22,6 +23,7 @@ apiClient.interceptors.response.use(
   (error: AxiosError<ProblemDetails>) => {
     if (error.response?.status === 401) {
       useAuthStore.getState().clearSession();
+      queryClient.clear();
     }
 
     const problem = error.response?.data;

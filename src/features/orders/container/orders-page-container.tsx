@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { getProblemMessage } from 'app/api';
 import { useCustomers } from 'features/customers/hooks';
 import { useProducts } from 'features/products/hooks';
-import { useUsers } from 'features/users/hooks/use-users';
+import { useUsers } from 'features/users/hooks';
 import { DataTable } from 'shared/components/data-table';
 import type { DataTableColumn } from 'shared/components/data-table';
 import { Modal } from 'shared/components/modal';
