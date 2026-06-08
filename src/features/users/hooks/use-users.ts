@@ -8,10 +8,11 @@ import type { CreateUserRequestDto } from '../services/users.service';
 
 const usersQueryKey = ['users'] as const;
 
-export const useUsers = () =>
+export const useUsers = (enabled = true) =>
   useQuery<PagedResponseDto<UserDto>, ProblemDetails>({
     queryKey: usersQueryKey,
     queryFn: usersService.getPaged,
+    enabled,
   });
 
 export const useCreateUser = () => {

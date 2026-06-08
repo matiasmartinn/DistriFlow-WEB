@@ -1,51 +1,353 @@
 import { useState } from 'react';
 
+import { getProblemMessage } from 'app/api';
+import { useCustomers } from 'features/customers/hooks';
+import { useProducts } from 'features/products/hooks';
+import { useUsers } from 'features/users/hooks/use-users';
 import { DataTable } from 'shared/components/data-table';
 import type { DataTableColumn } from 'shared/components/data-table';
+import { Modal } from 'shared/components/modal';
 import { QueryState } from 'shared/components/query-state';
 import { StatusBadge } from 'shared/components/status-badge';
 import { PageCard } from 'shared/layout';
-import type { OrderListItemDto } from 'shared/models/api-models';
+import type {
+  OrderDetailDto,
+  OrderDto,
+  OrderLineDto,
+  OrderListItemDto,
+} from 'shared/models/api-models';
 import { formatDate, formatMoney, shortId } from 'shared/utils/formatters';
+import { useAuthStore } from 'store/auth-store';
 
-import { useOrders } from '../hooks/use-orders';
+import {
+  OrderActionModal,
+  OrderDetail,
+  OrderFilters,
+  OrderLineForm,
+  StartOrderForm,
+} from '../components';
+import type { OrderActionTarget } from '../components';
+import {
+  useCancelOrder,
+  useConfirmOrder,
+  useOrder,
+  useOrders,
+  useRemoveOrderLine,
+} from '../hooks';
+import type { OrderListFilters } from '../services';
 
-const columns: DataTableColumn<OrderListItemDto>[] = [
-  { header: 'Pedido', render: (order) => <strong>{shortId(order.id)}</strong> },
-  { header: 'Cliente', render: (order) => order.customerName },
-  { header: 'Total', render: (order) => formatMoney(order.total) },
-  { header: 'Fecha', render: (order) => formatDate(order.startedAtUtc) },
-  { header: 'Responsable', render: (order) => order.salesRepName },
-  { header: 'Líneas', render: (order) => order.lineCount },
-  { header: 'Estado', render: (order) => <StatusBadge status={order.status} /> },
-];
+const asActionTarget = (order: OrderListItemDto | OrderDetailDto): OrderActionTarget => ({
+  id: order.id,
+  customerName: order.customerName,
+  status: order.status,
+  total: order.total,
+  lineCount: 'lineCount' in order ? order.lineCount : order.lines.length,
+});
 
 export function OrdersPageContainer() {
-  const [status, setStatus] = useState('');
-  const orders = useOrders(status);
+  const isAdministrator = useAuthStore((state) => state.user?.role === 'Administrator');
+  const [filters, setFilters] = useState<OrderListFilters>({});
+  const [isStartOpen, setIsStartOpen] = useState(false);
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [isLineFormOpen, setIsLineFormOpen] = useState(false);
+  const [editingLine, setEditingLine] = useState<OrderLineDto | null>(null);
+  const [removeLineTarget, setRemoveLineTarget] = useState<OrderLineDto | null>(null);
+  const [confirmTarget, setConfirmTarget] = useState<OrderActionTarget | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<OrderActionTarget | null>(null);
+
+  const orders = useOrders(filters);
+  const customers = useCustomers();
+  const users = useUsers(isAdministrator);
+  const products = useProducts({ status: 'Active' });
+  const selectedOrder = useOrder(selectedOrderId);
+  const removeOrderLine = useRemoveOrderLine();
+  const confirmOrder = useConfirmOrder();
+  const cancelOrder = useCancelOrder();
+
+  const closeDetail = () => {
+    setSelectedOrderId(null);
+    setIsLineFormOpen(false);
+    setEditingLine(null);
+    setRemoveLineTarget(null);
+  };
+
+  const handleStartSuccess = (order: OrderDto) => {
+    setIsStartOpen(false);
+    setSelectedOrderId(order.id);
+  };
+
+  const openAddLine = () => {
+    setEditingLine(null);
+    setIsLineFormOpen(true);
+  };
+
+  const openEditLine = (line: OrderLineDto) => {
+    setEditingLine(line);
+    setIsLineFormOpen(true);
+  };
+
+  const closeLineForm = () => {
+    setEditingLine(null);
+    setIsLineFormOpen(false);
+  };
+
+  const openRemoveLine = (line: OrderLineDto) => {
+    removeOrderLine.reset();
+    setRemoveLineTarget(line);
+  };
+
+  const closeRemoveLine = () => {
+    removeOrderLine.reset();
+    setRemoveLineTarget(null);
+  };
+
+  const confirmRemoveLine = () => {
+    if (!selectedOrderId || !removeLineTarget) {
+      return;
+    }
+
+    removeOrderLine.mutate(
+      { id: selectedOrderId, productId: removeLineTarget.productId },
+      { onSuccess: closeRemoveLine },
+    );
+  };
+
+  const openConfirm = (order: OrderListItemDto | OrderDetailDto) => {
+    confirmOrder.reset();
+    setConfirmTarget(asActionTarget(order));
+  };
+
+  const closeConfirm = () => {
+    confirmOrder.reset();
+    setConfirmTarget(null);
+  };
+
+  const confirmSelectedOrder = () => {
+    if (!confirmTarget) {
+      return;
+    }
+
+    confirmOrder.mutate(confirmTarget.id, { onSuccess: closeConfirm });
+  };
+
+  const openCancel = (order: OrderListItemDto | OrderDetailDto) => {
+    cancelOrder.reset();
+    setCancelTarget(asActionTarget(order));
+  };
+
+  const closeCancel = () => {
+    cancelOrder.reset();
+    setCancelTarget(null);
+  };
+
+  const cancelSelectedOrder = () => {
+    if (!cancelTarget) {
+      return;
+    }
+
+    cancelOrder.mutate(cancelTarget.id, { onSuccess: closeCancel });
+  };
+
+  const clearFilters = () => {
+    setFilters({});
+  };
+
+  const columns: DataTableColumn<OrderListItemDto>[] = [
+    { header: 'Pedido', render: (order) => <strong>{shortId(order.id)}</strong> },
+    { header: 'Cliente', render: (order) => order.customerName },
+    { header: 'Total', render: (order) => formatMoney(order.total) },
+    { header: 'Fecha', render: (order) => formatDate(order.startedAtUtc) },
+    { header: 'Responsable', render: (order) => order.salesRepName },
+    { header: 'Líneas', render: (order) => order.lineCount },
+    { header: 'Estado', render: (order) => <StatusBadge status={order.status} /> },
+    {
+      header: 'Acciones',
+      render: (order) => (
+        <div className="row-actions">
+          <button
+            className="button button-secondary button-small"
+            type="button"
+            onClick={() => setSelectedOrderId(order.id)}
+          >
+            {order.status === 'Draft' ? 'Editar borrador' : 'Ver detalle'}
+          </button>
+          {order.status === 'Draft' ? (
+            <button
+              className="button button-success button-small"
+              disabled={!order.lineCount}
+              type="button"
+              onClick={() => openConfirm(order)}
+            >
+              Confirmar
+            </button>
+          ) : null}
+          {order.status !== 'Cancelled' ? (
+            <button
+              className="button button-danger button-small"
+              type="button"
+              onClick={() => openCancel(order)}
+            >
+              Cancelar
+            </button>
+          ) : null}
+        </div>
+      ),
+    },
+  ];
 
   return (
-    <PageCard
-      title="Pedidos registrados"
-      description="El backend limita automáticamente a SalesRep a sus propios pedidos."
-      actions={
-        <select className="compact-select" value={status} onChange={(event) => setStatus(event.target.value)}>
-          <option value="">Todos los estados</option>
-          <option value="Draft">Borrador</option>
-          <option value="Confirmed">Confirmado</option>
-          <option value="Cancelled">Cancelado</option>
-        </select>
-      }
-    >
-      <QueryState
-        error={orders.error}
-        isEmpty={!orders.data?.items.length}
-        isLoading={orders.isLoading}
-        emptyTitle="No hay pedidos para mostrar"
-        emptyDescription="Probá otro estado o iniciá un pedido desde el flujo correspondiente."
+    <>
+      <PageCard
+        title="Pedidos registrados"
+        description={
+          isAdministrator
+            ? 'Pedidos de la distribuidora y sus responsables.'
+            : 'Tus borradores, pedidos confirmados y cancelados.'
+        }
+        actions={
+          <button className="button button-primary" type="button" onClick={() => setIsStartOpen(true)}>
+            Nuevo pedido
+          </button>
+        }
       >
-        <DataTable columns={columns} data={orders.data?.items ?? []} getRowKey={(item) => item.id} />
-      </QueryState>
-    </PageCard>
+        <OrderFilters
+          customers={customers.data ?? []}
+          filters={filters}
+          isAdministrator={isAdministrator}
+          isCustomersDisabled={customers.isLoading || Boolean(customers.error)}
+          isUsersDisabled={users.isLoading || Boolean(users.error)}
+          users={users.data?.items ?? []}
+          onChange={setFilters}
+          onClear={clearFilters}
+        />
+        <QueryState
+          error={orders.error}
+          isEmpty={!orders.data?.items.length}
+          isLoading={orders.isLoading}
+          emptyTitle="No hay pedidos para mostrar"
+          emptyDescription="Creá un pedido o modificá los filtros aplicados."
+        >
+          <DataTable columns={columns} data={orders.data?.items ?? []} getRowKey={(item) => item.id} />
+        </QueryState>
+      </PageCard>
+      {selectedOrderId ? (
+        <PageCard
+          title={
+            selectedOrder.data
+              ? `${selectedOrder.data.status === 'Draft' ? 'Editar borrador' : 'Detalle'} · ${shortId(selectedOrder.data.id)}`
+              : 'Detalle de pedido'
+          }
+          description="Cliente, responsable, líneas y precios guardados."
+          actions={
+            <button className="button button-secondary" type="button" onClick={closeDetail}>
+              Cerrar detalle
+            </button>
+          }
+        >
+          <QueryState
+            error={selectedOrder.error}
+            isEmpty={false}
+            isLoading={selectedOrder.isLoading}
+            emptyTitle=""
+            emptyDescription=""
+          >
+            {selectedOrder.data ? (
+              <OrderDetail
+                order={selectedOrder.data}
+                products={products.data?.items ?? []}
+                productsError={products.error}
+                isProductsLoading={products.isLoading}
+                onAddLine={openAddLine}
+                onCancelOrder={() => openCancel(selectedOrder.data!)}
+                onConfirmOrder={() => openConfirm(selectedOrder.data!)}
+                onEditLine={openEditLine}
+                onRemoveLine={openRemoveLine}
+              />
+            ) : null}
+          </QueryState>
+        </PageCard>
+      ) : null}
+      {isStartOpen ? (
+        <Modal
+          title="Nuevo pedido"
+          description="Seleccioná un cliente para iniciar un borrador."
+          onClose={() => setIsStartOpen(false)}
+        >
+          <StartOrderForm
+            customers={customers.data ?? []}
+            customersError={customers.error}
+            isCustomersLoading={customers.isLoading}
+            onCancel={() => setIsStartOpen(false)}
+            onSuccess={handleStartSuccess}
+          />
+        </Modal>
+      ) : null}
+      {isLineFormOpen && selectedOrder.data ? (
+        <Modal
+          title={editingLine ? 'Cambiar cantidad' : 'Agregar línea'}
+          description={`${selectedOrder.data.customerName} · Pedido ${shortId(selectedOrder.data.id)}`}
+          onClose={closeLineForm}
+        >
+          <OrderLineForm
+            order={selectedOrder.data}
+            products={products.data?.items ?? []}
+            productsError={products.error}
+            isProductsLoading={products.isLoading}
+            line={editingLine ?? undefined}
+            onCancel={closeLineForm}
+            onSuccess={closeLineForm}
+          />
+        </Modal>
+      ) : null}
+      {removeLineTarget ? (
+        <Modal
+          title="Quitar línea"
+          description={removeLineTarget.productDescription}
+          onClose={closeRemoveLine}
+        >
+          <div className="form-stack">
+            <p className="modal-note">
+              El producto se quitará del borrador. Esta acción no modifica stock.
+            </p>
+            {removeOrderLine.error ? (
+              <div className="form-error">{getProblemMessage(removeOrderLine.error)}</div>
+            ) : null}
+            <div className="form-actions">
+              <button className="button button-secondary" type="button" onClick={closeRemoveLine}>
+                Volver
+              </button>
+              <button
+                className="button button-danger"
+                disabled={removeOrderLine.isPending}
+                type="button"
+                onClick={confirmRemoveLine}
+              >
+                {removeOrderLine.isPending ? 'Quitando...' : 'Quitar línea'}
+              </button>
+            </div>
+          </div>
+        </Modal>
+      ) : null}
+      {confirmTarget ? (
+        <OrderActionModal
+          action="confirm"
+          error={confirmOrder.error}
+          isPending={confirmOrder.isPending}
+          target={confirmTarget}
+          onClose={closeConfirm}
+          onConfirm={confirmSelectedOrder}
+        />
+      ) : null}
+      {cancelTarget ? (
+        <OrderActionModal
+          action="cancel"
+          error={cancelOrder.error}
+          isPending={cancelOrder.isPending}
+          target={cancelTarget}
+          onClose={closeCancel}
+          onConfirm={cancelSelectedOrder}
+        />
+      ) : null}
+    </>
   );
 }

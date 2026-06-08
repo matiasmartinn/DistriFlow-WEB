@@ -86,6 +86,30 @@ export interface OrderListItemDto {
   lineCount: number;
 }
 
+export interface OrderLineDto {
+  productId: string;
+  productDescription: string;
+  amount: number;
+  saleUnit: string;
+  unitPrice: number;
+  subtotal: number;
+}
+
+export interface OrderDto {
+  id: string;
+  customerId: string;
+  salesRepId: string;
+  startedAtUtc: string;
+  status: OrderStatus;
+  total: number;
+  lines: OrderLineDto[];
+}
+
+export interface OrderDetailDto extends OrderDto {
+  customerName: string;
+  salesRepName: string;
+}
+
 export interface UserDto {
   id: string;
   name: string;
