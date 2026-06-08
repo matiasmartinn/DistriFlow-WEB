@@ -1,9 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import type { ProblemDetails } from 'app/api';
+import type { ProductDto } from 'shared/models/api-models';
 
 import { productsService } from '../services';
-import type { ProductDto, SaveProductRequestDto } from '../services';
+import type { SaveProductRequestDto } from '../services';
 import { productsQueryKeys } from './query-keys';
 
 export const useCreateProduct = () => {

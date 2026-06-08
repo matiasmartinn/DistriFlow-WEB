@@ -1,5 +1,5 @@
 import { apiClient } from 'app/api';
-import type { PagedResponseDto, ProductWithStockDto } from 'shared/models/api-models';
+import type { PagedResponseDto, ProductDto, ProductWithStockDto } from 'shared/models/api-models';
 
 export interface SaveProductRequestDto {
   name: string;
@@ -8,21 +8,13 @@ export interface SaveProductRequestDto {
   basePrice: number;
 }
 
-export interface ProductDto {
-  id: string;
-  name: string;
-  sku: string | null;
-  saleUnit: string;
-  basePrice: number;
-  status: 'Active' | 'Discontinued';
-}
-
 export interface ProductListFilters {
   searchText?: string;
   status?: '' | 'Active' | 'Discontinued';
 }
 
 export const productsService = {
+  getAll: () => apiClient.get<ProductDto[]>('/Products').then((response) => response.data),
   getWithStock: ({ searchText = '', status = '' }: ProductListFilters = {}) =>
     apiClient
       .get<PagedResponseDto<ProductWithStockDto>>('/Products/with-stock', {

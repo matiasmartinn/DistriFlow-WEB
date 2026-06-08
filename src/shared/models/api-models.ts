@@ -26,6 +26,15 @@ export interface PagedResponseDto<T> {
   totalPages: number;
 }
 
+export interface ProductDto {
+  id: string;
+  name: string;
+  sku: string | null;
+  saleUnit: string;
+  basePrice: number;
+  status: 'Active' | 'Discontinued';
+}
+
 export interface ProductWithStockDto {
   id: string;
   name: string;
