@@ -11,5 +11,6 @@ export const PATHS = {
     priceLists: '/listas-de-precios',
     orders: '/pedidos',
     users: '/usuarios',
+    settings: '/configuracion',
   },
 } as const;

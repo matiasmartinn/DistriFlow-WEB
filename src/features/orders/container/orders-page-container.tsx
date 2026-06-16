@@ -16,7 +16,7 @@ import type {
   OrderLineDto,
   OrderListItemDto,
 } from 'shared/models/api-models';
-import { formatDate, formatMoney, shortId } from 'shared/utils/formatters';
+import { formatDate, formatMoney } from 'shared/utils/formatters';
 import { useAuthStore } from 'store/auth-store';
 
 import {
@@ -38,10 +38,12 @@ import type { OrderListFilters } from '../services';
 
 const asActionTarget = (order: OrderListItemDto | OrderDetailDto): OrderActionTarget => ({
   id: order.id,
+  orderNumber: order.orderNumber,
   customerName: order.customerName,
   status: order.status,
   total: order.total,
   lineCount: 'lineCount' in order ? order.lineCount : order.lines.length,
+  rowVersion: order.rowVersion,
 });
 
 export function OrdersPageContainer() {
@@ -102,12 +104,16 @@ export function OrdersPageContainer() {
   };
 
   const confirmRemoveLine = () => {
-    if (!selectedOrderId || !removeLineTarget) {
+    if (!selectedOrderId || !removeLineTarget || !selectedOrder.data) {
       return;
     }
 
     removeOrderLine.mutate(
-      { id: selectedOrderId, productId: removeLineTarget.productId },
+      {
+        id: selectedOrderId,
+        productId: removeLineTarget.productId,
+        rowVersion: selectedOrder.data.rowVersion,
+      },
       { onSuccess: closeRemoveLine },
     );
   };
@@ -127,7 +133,10 @@ export function OrdersPageContainer() {
       return;
     }
 
-    confirmOrder.mutate(confirmTarget.id, { onSuccess: closeConfirm });
+    confirmOrder.mutate(
+      { id: confirmTarget.id, request: { rowVersion: confirmTarget.rowVersion } },
+      { onSuccess: closeConfirm },
+    );
   };
 
   const openCancel = (order: OrderListItemDto | OrderDetailDto) => {
@@ -140,12 +149,21 @@ export function OrdersPageContainer() {
     setCancelTarget(null);
   };
 
-  const cancelSelectedOrder = () => {
+  const cancelSelectedOrder = (reason?: string) => {
     if (!cancelTarget) {
       return;
     }
 
-    cancelOrder.mutate(cancelTarget.id, { onSuccess: closeCancel });
+    cancelOrder.mutate(
+      {
+        id: cancelTarget.id,
+        request: {
+          cancellationReason: reason ?? '',
+          rowVersion: cancelTarget.rowVersion,
+        },
+      },
+      { onSuccess: closeCancel },
+    );
   };
 
   const clearFilters = () => {
@@ -153,10 +171,10 @@ export function OrdersPageContainer() {
   };
 
   const columns: DataTableColumn<OrderListItemDto>[] = [
-    { header: 'Pedido', render: (order) => <strong>{shortId(order.id)}</strong> },
+    { header: 'Pedido', render: (order) => <strong>{order.orderNumber}</strong> },
     { header: 'Cliente', render: (order) => order.customerName },
     { header: 'Total', render: (order) => formatMoney(order.total) },
-    { header: 'Fecha', render: (order) => formatDate(order.startedAtUtc) },
+    { header: 'Fecha', render: (order) => formatDate(order.createdAtUtc) },
     { header: 'Responsable', render: (order) => order.salesRepName },
     { header: 'Líneas', render: (order) => order.lineCount },
     { header: 'Estado', render: (order) => <StatusBadge status={order.status} /> },
@@ -234,7 +252,9 @@ export function OrdersPageContainer() {
         <PageCard
           title={
             selectedOrder.data
-              ? `${selectedOrder.data.status === 'Draft' ? 'Editar borrador' : 'Detalle'} · ${shortId(selectedOrder.data.id)}`
+              ? `${selectedOrder.data.status === 'Draft' ? 'Editar borrador' : 'Detalle'} · ${
+                  selectedOrder.data.orderNumber
+                }`
               : 'Detalle de pedido'
           }
           description="Cliente, responsable, líneas y precios guardados."
@@ -285,7 +305,7 @@ export function OrdersPageContainer() {
       {isLineFormOpen && selectedOrder.data ? (
         <Modal
           title={editingLine ? 'Cambiar cantidad' : 'Agregar línea'}
-          description={`${selectedOrder.data.customerName} · Pedido ${shortId(selectedOrder.data.id)}`}
+          description={`${selectedOrder.data.customerName} · Pedido ${selectedOrder.data.orderNumber}`}
           onClose={closeLineForm}
         >
           <OrderLineForm

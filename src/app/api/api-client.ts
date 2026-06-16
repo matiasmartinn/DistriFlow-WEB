@@ -34,8 +34,9 @@ apiClient.interceptors.response.use(
       status: problem?.status ?? error.response?.status,
       type: problem?.type,
       instance: problem?.instance,
-      code: problem?.code,
-      traceId: problem?.traceId,
+      code: problem?.code ?? problem?.extensions?.code,
+      traceId: problem?.traceId ?? problem?.extensions?.traceId,
+      extensions: problem?.extensions,
     });
   },
 );

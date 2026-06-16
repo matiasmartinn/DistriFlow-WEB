@@ -40,6 +40,11 @@ const OrdersPage = lazy(() =>
 const UsersPage = lazy(() =>
   import('features/users/users-page').then((module) => ({ default: module.UsersPage })),
 );
+const SettingsPage = lazy(() =>
+  import('features/settings/settings-page').then((module) => ({
+    default: module.SettingsPage,
+  })),
+);
 
 const withSuspense = (element: ReactNode) => (
   <Suspense fallback={<LoadingState label="Cargando pantalla..." />}>{element}</Suspense>
@@ -76,6 +81,10 @@ export const routes: RouteObject[] = [
           {
             path: PATHS.app.users,
             element: <AdministratorGuard>{withSuspense(<UsersPage />)}</AdministratorGuard>,
+          },
+          {
+            path: PATHS.app.settings,
+            element: <AdministratorGuard>{withSuspense(<SettingsPage />)}</AdministratorGuard>,
           },
         ],
       },

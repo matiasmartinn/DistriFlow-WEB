@@ -9,13 +9,15 @@ import { ordersQueryKeys } from './query-keys';
 interface RemoveOrderLineMutation {
   id: string;
   productId: string;
+  rowVersion: number;
 }
 
 export const useRemoveOrderLine = () => {
   const queryClient = useQueryClient();
 
   return useMutation<OrderDto, ProblemDetails, RemoveOrderLineMutation>({
-    mutationFn: ({ id, productId }) => ordersService.removeLine(id, productId),
+    mutationFn: ({ id, productId, rowVersion }) =>
+      ordersService.removeLine(id, productId, rowVersion),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ordersQueryKeys.all }),
   });
 };

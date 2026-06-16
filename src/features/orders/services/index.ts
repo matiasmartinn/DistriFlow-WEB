@@ -1,6 +1,8 @@
 export { ordersService } from './orders.service';
 export type {
+  CancelOrderRequestDto,
   ChangeOrderLineQuantityRequestDto,
+  ConfirmOrderRequestDto,
   OrderLineRequestDto,
   OrderListFilters,
   StartOrderRequestDto,

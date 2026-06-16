@@ -6,7 +6,7 @@ import { EmptyState } from 'shared/components/empty-state';
 import { LoadingState } from 'shared/components/loading-state';
 import { StatusBadge } from 'shared/components/status-badge';
 import type { OrderDetailDto, OrderLineDto, ProductWithStockDto } from 'shared/models/api-models';
-import { formatDate, formatMoney, shortId } from 'shared/utils/formatters';
+import { formatDate, formatMoney } from 'shared/utils/formatters';
 
 interface OrderDetailProps {
   order: OrderDetailDto;
@@ -19,6 +19,11 @@ interface OrderDetailProps {
   onEditLine: (line: OrderLineDto) => void;
   onRemoveLine: (line: OrderLineDto) => void;
 }
+
+const priceOriginLabel = {
+  PriceList: 'Lista de precios',
+  LastValidPrice: 'Último precio válido',
+};
 
 export function OrderDetail({
   order,
@@ -52,7 +57,18 @@ export function OrderDetail({
       },
     },
     { header: 'Cantidad', render: (line) => `${line.amount} ${line.saleUnit}` },
-    { header: 'Precio snapshot', render: (line) => formatMoney(line.unitPrice) },
+    {
+      header: 'Precio snapshot',
+      render: (line) => (
+        <span className="stacked-cell">
+          <strong>{formatMoney(line.appliedUnitPrice)}</strong>
+          <small>
+            {priceOriginLabel[line.priceOrigin]}
+            {line.priceListVersion ? ` · v${line.priceListVersion}` : ''}
+          </small>
+        </span>
+      ),
+    },
     { header: 'Subtotal', render: (line) => <strong>{formatMoney(line.subtotal)}</strong> },
     ...(isDraft
       ? [
@@ -86,7 +102,7 @@ export function OrderDetail({
       <div className="order-summary">
         <div>
           <span>Pedido</span>
-          <strong>{shortId(order.id)}</strong>
+          <strong>{order.orderNumber}</strong>
         </div>
         <div>
           <span>Cliente</span>
@@ -98,7 +114,7 @@ export function OrderDetail({
         </div>
         <div>
           <span>Fecha</span>
-          <strong>{formatDate(order.startedAtUtc)}</strong>
+          <strong>{formatDate(order.createdAtUtc)}</strong>
         </div>
         <div>
           <span>Estado</span>

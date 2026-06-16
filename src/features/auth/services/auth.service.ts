@@ -6,7 +6,6 @@ import type {
 } from 'shared/models/api-models';
 
 export interface LoginRequestDto {
-  distributorId: string;
   email: string;
   password: string;
 }
@@ -27,8 +26,7 @@ export interface RegisterDistributorRequestDto {
 export const authService = {
   login: (request: LoginRequestDto) =>
     apiClient.post<LoginResponseDto>('/Auth/login', request).then((response) => response.data),
-  getCurrent: () =>
-    apiClient.get<CurrentUserDto>('/Auth/me').then((response) => response.data),
+  getCurrent: () => apiClient.get<CurrentUserDto>('/Auth/me').then((response) => response.data),
   registerDistributor: (request: RegisterDistributorRequestDto) =>
     apiClient
       .post<RegisterDistributorResponseDto>('/Distributors', request)

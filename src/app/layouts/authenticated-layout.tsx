@@ -19,6 +19,7 @@ const navigation = [
   },
   { label: 'Pedidos', path: PATHS.app.orders, short: 'PE' },
   { label: 'Usuarios', path: PATHS.app.users, short: 'US', administratorOnly: true },
+  { label: 'Configuración', path: PATHS.app.settings, short: 'CF', administratorOnly: true },
 ];
 
 const roleLabel = {

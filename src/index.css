@@ -279,6 +279,10 @@ p {
   font-size: 13px;
 }
 
+.card-body {
+  padding: 22px;
+}
+
 .metrics-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

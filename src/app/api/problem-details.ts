@@ -6,6 +6,11 @@ export interface ProblemDetails {
   instance?: string;
   code?: string;
   traceId?: string;
+  extensions?: {
+    code?: string;
+    traceId?: string;
+    [key: string]: unknown;
+  };
 }
 
 export const getProblemMessage = (error: ProblemDetails | null | undefined) =>

@@ -76,11 +76,8 @@ export function OnboardingPage() {
         },
       },
       {
-        onSuccess: (response) => {
-          navigate(PATHS.public.login, {
-            replace: true,
-            state: { distributorId: response.distributor.id },
-          });
+        onSuccess: () => {
+          navigate(PATHS.public.login, { replace: true });
         },
       },
     );

@@ -58,7 +58,7 @@ export function OrderLineForm({
         {
           id: order.id,
           productId: line.productId,
-          request: { amount: values.amount },
+          request: { amount: values.amount, rowVersion: order.rowVersion },
         },
         { onSuccess },
       );
@@ -68,7 +68,11 @@ export function OrderLineForm({
     addOrderLine.mutate(
       {
         id: order.id,
-        request: { productId: values.productId, amount: values.amount },
+        request: {
+          productId: values.productId,
+          amount: values.amount,
+          rowVersion: order.rowVersion,
+        },
       },
       { onSuccess },
     );
@@ -112,7 +116,8 @@ export function OrderLineForm({
       ) : null}
       {line ? (
         <p className="modal-note">
-          Precio aplicado al agregar la línea: <strong>{formatMoney(line.unitPrice)}</strong>
+          Precio aplicado al agregar la línea:{' '}
+          <strong>{formatMoney(line.appliedUnitPrice)}</strong>
         </p>
       ) : (
         <p className="modal-note">

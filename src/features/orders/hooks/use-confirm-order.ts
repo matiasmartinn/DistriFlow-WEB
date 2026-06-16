@@ -4,13 +4,19 @@ import type { ProblemDetails } from 'app/api';
 import type { OrderDto } from 'shared/models/api-models';
 
 import { ordersService } from '../services';
+import type { ConfirmOrderRequestDto } from '../services';
 import { ordersQueryKeys } from './query-keys';
+
+interface ConfirmOrderMutation {
+  id: string;
+  request: ConfirmOrderRequestDto;
+}
 
 export const useConfirmOrder = () => {
   const queryClient = useQueryClient();
 
-  return useMutation<OrderDto, ProblemDetails, string>({
-    mutationFn: ordersService.confirm,
+  return useMutation<OrderDto, ProblemDetails, ConfirmOrderMutation>({
+    mutationFn: ({ id, request }) => ordersService.confirm(id, request),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ordersQueryKeys.all });
       queryClient.invalidateQueries({ queryKey: ['products'] });

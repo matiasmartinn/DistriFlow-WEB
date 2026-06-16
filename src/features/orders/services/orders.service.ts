@@ -22,16 +22,33 @@ export interface StartOrderRequestDto {
 export interface OrderLineRequestDto {
   productId: string;
   amount: number;
+  rowVersion: number;
 }
 
 export interface ChangeOrderLineQuantityRequestDto {
   amount: number;
+  rowVersion: number;
+}
+
+export interface ConfirmOrderRequestDto {
+  rowVersion: number;
+}
+
+export interface CancelOrderRequestDto {
+  cancellationReason: string;
+  rowVersion: number;
 }
 
 const asDateBoundary = (value: string | undefined, endOfDay = false) =>
   value
     ? new Date(`${value}T${endOfDay ? '23:59:59.999' : '00:00:00.000'}`).toISOString()
     : undefined;
+
+const createIdempotencyConfig = () => ({
+  headers: {
+    'Idempotency-Key': crypto.randomUUID(),
+  },
+});
 
 export const ordersService = {
   getPaged: ({
@@ -57,7 +74,9 @@ export const ordersService = {
   getById: (id: string) =>
     apiClient.get<OrderDetailDto>(`/Orders/${id}`).then((response) => response.data),
   start: (request: StartOrderRequestDto) =>
-    apiClient.post<OrderDto>('/Orders', request).then((response) => response.data),
+    apiClient
+      .post<OrderDto>('/Orders', request, createIdempotencyConfig())
+      .then((response) => response.data),
   addLine: (id: string, request: OrderLineRequestDto) =>
     apiClient.post<OrderDto>(`/Orders/${id}/lines`, request).then((response) => response.data),
   changeLineQuantity: (
@@ -68,12 +87,18 @@ export const ordersService = {
     apiClient
       .put<OrderDto>(`/Orders/${id}/lines/${productId}`, request)
       .then((response) => response.data),
-  removeLine: (id: string, productId: string) =>
+  removeLine: (id: string, productId: string, rowVersion: number) =>
     apiClient
-      .delete<OrderDto>(`/Orders/${id}/lines/${productId}`)
+      .delete<OrderDto>(`/Orders/${id}/lines/${productId}`, {
+        params: { rowVersion },
+      })
       .then((response) => response.data),
-  confirm: (id: string) =>
-    apiClient.patch<OrderDto>(`/Orders/${id}/confirm`).then((response) => response.data),
-  cancel: (id: string) =>
-    apiClient.patch<OrderDto>(`/Orders/${id}/cancel`).then((response) => response.data),
+  confirm: (id: string, request: ConfirmOrderRequestDto) =>
+    apiClient
+      .patch<OrderDto>(`/Orders/${id}/confirm`, request, createIdempotencyConfig())
+      .then((response) => response.data),
+  cancel: (id: string, request: CancelOrderRequestDto) =>
+    apiClient
+      .patch<OrderDto>(`/Orders/${id}/cancel`, request, createIdempotencyConfig())
+      .then((response) => response.data),
 };
