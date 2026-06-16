@@ -1,5 +1,9 @@
+export { useActivatePriceList } from './use-activate-price-list';
 export { useCreatePriceList } from './use-create-price-list';
+export { useCreatePriceListVersion } from './use-create-price-list-version';
+export { useDeactivatePriceList } from './use-deactivate-price-list';
 export { usePriceList } from './use-price-list';
+export { usePriceListVersions } from './use-price-list-versions';
 export { usePriceLists } from './use-price-lists';
 export { useRemoveProductPrice } from './use-remove-product-price';
 export { useRenamePriceList } from './use-rename-price-list';
