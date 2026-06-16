@@ -5,6 +5,13 @@ export const customerSchema = z
     name: z.string().trim().min(1, 'Ingresá el nombre del cliente.'),
     email: z.string().trim().email('Ingresá un email válido.'),
     phone: z.string().trim().min(1, 'Ingresá el teléfono.'),
+    zone: z.string(),
+    taxCondition: z.enum([
+      'FinalConsumer',
+      'Monotributo',
+      'RegisteredResponsible',
+      'Exempt',
+    ]),
     street: z.string(),
     cityId: z.string(),
     zipCode: z.string(),

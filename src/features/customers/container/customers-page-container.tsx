@@ -8,36 +8,61 @@ import { Modal } from 'shared/components/modal';
 import { QueryState } from 'shared/components/query-state';
 import { StatusBadge } from 'shared/components/status-badge';
 import { PageCard } from 'shared/layout';
-import type { CustomerDto } from 'shared/models/api-models';
+import type { CustomerDto, ResourceStatus, TaxCondition } from 'shared/models/api-models';
 import { useAuthStore } from 'store/auth-store';
 
 import { CustomerForm, CustomerPriceListForm } from '../components';
-import { useCustomers, useDeactivateCustomer } from '../hooks';
+import { useCustomers, useDeactivateCustomer, useReactivateCustomer } from '../hooks';
+import type { CustomerListFilters } from '../services';
 
-type CustomerStatusFilter = '' | 'Active' | 'Inactive';
+type CustomerStatusFilter = '' | ResourceStatus;
+type CustomerTaxConditionFilter = '' | TaxCondition;
+
+const taxConditionLabel: Record<TaxCondition, string> = {
+  FinalConsumer: 'Consumidor final',
+  Monotributo: 'Monotributo',
+  RegisteredResponsible: 'Responsable inscripto',
+  Exempt: 'Exento',
+};
 
 export function CustomersPageContainer() {
   const isAdministrator = useAuthStore((state) => state.user?.role === 'Administrator');
-  const customers = useCustomers();
-  const priceLists = usePriceLists(isAdministrator);
-  const deactivateCustomer = useDeactivateCustomer();
   const [searchText, setSearchText] = useState('');
   const [status, setStatus] = useState<CustomerStatusFilter>('');
+  const [taxCondition, setTaxCondition] = useState<CustomerTaxConditionFilter>('');
+  const [zone, setZone] = useState('');
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<CustomerDto | null>(null);
   const [priceListCustomer, setPriceListCustomer] = useState<CustomerDto | null>(null);
   const [deactivateTarget, setDeactivateTarget] = useState<CustomerDto | null>(null);
+  const [deactivationReason, setDeactivationReason] = useState('');
+  const [reactivateTarget, setReactivateTarget] = useState<CustomerDto | null>(null);
+
+  const filters: CustomerListFilters = {
+    includeInactive: true,
+    status,
+    taxCondition,
+    zone,
+  };
+  const customers = useCustomers(filters);
+  const priceLists = usePriceLists(isAdministrator);
+  const deactivateCustomer = useDeactivateCustomer();
+  const reactivateCustomer = useReactivateCustomer();
 
   const normalizedSearch = searchText.trim().toLowerCase();
   const filteredCustomers = (customers.data ?? []).filter((customer) => {
-    const matchesStatus = !status || customer.status === status;
-    const matchesSearch =
-      !normalizedSearch ||
-      [customer.name, customer.email, customer.phone, customer.street ?? ''].some((value) =>
-        value.toLowerCase().includes(normalizedSearch),
-      );
+    if (!normalizedSearch) {
+      return true;
+    }
 
-    return matchesStatus && matchesSearch;
+    return [
+      customer.name,
+      customer.email,
+      customer.phone,
+      customer.street ?? '',
+      customer.zone ?? '',
+      taxConditionLabel[customer.taxCondition],
+    ].some((value) => value.toLowerCase().includes(normalizedSearch));
   });
 
   const priceListName = (customer: CustomerDto) => {
@@ -68,24 +93,57 @@ export function CustomersPageContainer() {
 
   const openDeactivate = (customer: CustomerDto) => {
     deactivateCustomer.reset();
+    setDeactivationReason('');
     setDeactivateTarget(customer);
   };
 
   const closeDeactivate = () => {
     deactivateCustomer.reset();
     setDeactivateTarget(null);
+    setDeactivationReason('');
   };
 
   const confirmDeactivate = () => {
-    if (!deactivateTarget) {
+    const reason = deactivationReason.trim();
+
+    if (!deactivateTarget || !reason) {
       return;
     }
 
-    deactivateCustomer.mutate(deactivateTarget.id, { onSuccess: closeDeactivate });
+    deactivateCustomer.mutate(
+      { id: deactivateTarget.id, request: { reason } },
+      { onSuccess: closeDeactivate },
+    );
+  };
+
+  const openReactivate = (customer: CustomerDto) => {
+    reactivateCustomer.reset();
+    setReactivateTarget(customer);
+  };
+
+  const closeReactivate = () => {
+    reactivateCustomer.reset();
+    setReactivateTarget(null);
+  };
+
+  const confirmReactivate = () => {
+    if (!reactivateTarget) {
+      return;
+    }
+
+    reactivateCustomer.mutate(reactivateTarget.id, { onSuccess: closeReactivate });
   };
 
   const columns: DataTableColumn<CustomerDto>[] = [
-    { header: 'Cliente', render: (customer) => <strong>{customer.name}</strong> },
+    {
+      header: 'Cliente',
+      render: (customer) => (
+        <span className="stacked-cell">
+          <strong>{customer.name}</strong>
+          <small>{customer.zone ? `Zona ${customer.zone}` : 'Sin zona'}</small>
+        </span>
+      ),
+    },
     {
       header: 'Contacto',
       render: (customer) => (
@@ -110,6 +168,7 @@ export function CustomersPageContainer() {
           'Sin dirección'
         ),
     },
+    { header: 'Condición fiscal', render: (customer) => taxConditionLabel[customer.taxCondition] },
     { header: 'Lista de precios', render: priceListName },
     { header: 'Estado', render: (customer) => <StatusBadge status={customer.status} /> },
     {
@@ -121,7 +180,7 @@ export function CustomersPageContainer() {
             type="button"
             onClick={() => openEdit(customer)}
           >
-            Editar contacto
+            {isAdministrator ? 'Editar cliente' : 'Editar contacto'}
           </button>
           {isAdministrator ? (
             <button
@@ -141,6 +200,15 @@ export function CustomersPageContainer() {
               Desactivar
             </button>
           ) : null}
+          {isAdministrator && customer.status === 'Inactive' ? (
+            <button
+              className="button button-success button-small"
+              type="button"
+              onClick={() => openReactivate(customer)}
+            >
+              Reactivar
+            </button>
+          ) : null}
         </div>
       ),
     },
@@ -150,15 +218,35 @@ export function CustomersPageContainer() {
     <>
       <PageCard
         title="Cartera de clientes"
-        description="Contacto, lista asignada y estado operativo."
+        description="Contacto, datos comerciales, lista asignada y estado operativo."
         actions={
           <div className="card-toolbar">
             <input
               className="search-input"
-              placeholder="Buscar por nombre o contacto"
+              placeholder="Buscar por nombre, contacto o zona"
               value={searchText}
               onChange={(event) => setSearchText(event.target.value)}
             />
+            <input
+              className="compact-input"
+              placeholder="Zona"
+              value={zone}
+              onChange={(event) => setZone(event.target.value)}
+            />
+            <select
+              className="compact-select"
+              value={taxCondition}
+              onChange={(event) =>
+                setTaxCondition(event.target.value as CustomerTaxConditionFilter)
+              }
+            >
+              <option value="">Todas las condiciones</option>
+              {Object.entries(taxConditionLabel).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
             <select
               className="compact-select"
               value={status}
@@ -186,11 +274,11 @@ export function CustomersPageContainer() {
       </PageCard>
       {isFormOpen ? (
         <Modal
-          title={editingCustomer ? `Editar contacto · ${editingCustomer.name}` : 'Nuevo cliente'}
+          title={editingCustomer ? `Editar cliente · ${editingCustomer.name}` : 'Nuevo cliente'}
           description={
             editingCustomer
-              ? 'Actualizá contacto y dirección con los campos soportados por el backend.'
-              : 'Registrá un comercio con sus datos de contacto.'
+              ? 'Actualizá contacto, dirección y datos comerciales soportados por el backend.'
+              : 'Registrá un comercio con sus datos de contacto y condición fiscal.'
           }
           onClose={closeForm}
         >
@@ -231,6 +319,14 @@ export function CustomersPageContainer() {
             <p className="modal-note">
               El cliente quedará inactivo y no podrá usarse para iniciar nuevos pedidos.
             </p>
+            <label className="field">
+              <span>Motivo</span>
+              <input
+                autoFocus
+                value={deactivationReason}
+                onChange={(event) => setDeactivationReason(event.target.value)}
+              />
+            </label>
             {deactivateCustomer.error ? (
               <div className="form-error">{getProblemMessage(deactivateCustomer.error)}</div>
             ) : null}
@@ -240,11 +336,40 @@ export function CustomersPageContainer() {
               </button>
               <button
                 className="button button-danger"
-                disabled={deactivateCustomer.isPending}
+                disabled={deactivateCustomer.isPending || !deactivationReason.trim()}
                 type="button"
                 onClick={confirmDeactivate}
               >
                 {deactivateCustomer.isPending ? 'Guardando...' : 'Desactivar'}
+              </button>
+            </div>
+          </div>
+        </Modal>
+      ) : null}
+      {reactivateTarget ? (
+        <Modal
+          title="Reactivar cliente"
+          description={reactivateTarget.name}
+          onClose={closeReactivate}
+        >
+          <div className="form-stack">
+            <p className="modal-note">
+              El cliente volverá a estar disponible para nuevos pedidos.
+            </p>
+            {reactivateCustomer.error ? (
+              <div className="form-error">{getProblemMessage(reactivateCustomer.error)}</div>
+            ) : null}
+            <div className="form-actions">
+              <button className="button button-secondary" type="button" onClick={closeReactivate}>
+                Cancelar
+              </button>
+              <button
+                className="button button-success"
+                disabled={reactivateCustomer.isPending}
+                type="button"
+                onClick={confirmReactivate}
+              >
+                {reactivateCustomer.isPending ? 'Guardando...' : 'Reactivar'}
               </button>
             </div>
           </div>

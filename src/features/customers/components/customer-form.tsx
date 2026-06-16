@@ -3,12 +3,20 @@ import { useForm } from 'react-hook-form';
 
 import { getProblemMessage } from 'app/api';
 import type { ProblemDetails } from 'app/api';
-import type { CustomerDto, PriceListDto } from 'shared/models/api-models';
+import type { CustomerDto, PriceListDto, TaxCondition } from 'shared/models/api-models';
 
-import { useCreateCustomer, useUpdateCustomerContact } from '../hooks';
+import {
+  useCreateCustomer,
+  useUpdateCustomerCommercialInfo,
+  useUpdateCustomerContact,
+} from '../hooks';
 import { customerSchema } from '../schema/customer.schema';
 import type { CustomerFormValues } from '../schema/customer.schema';
-import type { CustomerAddressRequestDto } from '../services';
+import type {
+  CustomerAddressRequestDto,
+  UpdateCustomerCommercialInfoRequestDto,
+  UpdateCustomerContactRequestDto,
+} from '../services';
 
 interface CustomerFormProps {
   customer?: CustomerDto;
@@ -20,19 +28,33 @@ interface CustomerFormProps {
   onSuccess: () => void;
 }
 
+const taxConditionLabel: Record<TaxCondition, string> = {
+  FinalConsumer: 'Consumidor final',
+  Monotributo: 'Monotributo',
+  RegisteredResponsible: 'Responsable inscripto',
+  Exempt: 'Exento',
+};
+
 const buildAddress = (values: CustomerFormValues): CustomerAddressRequestDto | null => {
-  const hasAddress = Boolean(
-    values.street.trim() || values.cityId.trim() || values.zipCode.trim(),
-  );
+  const street = values.street.trim();
+  const zipCode = values.zipCode.trim();
+  const hasAddress = Boolean(street || values.cityId.trim() || zipCode);
 
   return hasAddress
     ? {
-        street: values.street,
+        street,
         cityId: Number(values.cityId),
-        zipCode: values.zipCode.trim() || null,
+        zipCode: zipCode || null,
       }
     : null;
 };
+
+const buildCommercialInfo = (
+  values: CustomerFormValues,
+): UpdateCustomerCommercialInfoRequestDto => ({
+  zone: values.zone.trim() || null,
+  taxCondition: values.taxCondition,
+});
 
 export function CustomerForm({
   customer,
@@ -45,7 +67,9 @@ export function CustomerForm({
 }: CustomerFormProps) {
   const createCustomer = useCreateCustomer();
   const updateContact = useUpdateCustomerContact();
-  const mutation = customer ? updateContact : createCustomer;
+  const updateCommercialInfo = useUpdateCustomerCommercialInfo();
+  const isSubmitting =
+    createCustomer.isPending || updateContact.isPending || updateCommercialInfo.isPending;
   const {
     register,
     handleSubmit,
@@ -56,6 +80,8 @@ export function CustomerForm({
       name: customer?.name ?? '',
       email: customer?.email ?? '',
       phone: customer?.phone ?? '',
+      zone: customer?.zone ?? '',
+      taxCondition: customer?.taxCondition ?? 'FinalConsumer',
       street: customer?.street ?? '',
       cityId: customer?.cityId?.toString() ?? '',
       zipCode: customer?.zipCode ?? '',
@@ -64,14 +90,30 @@ export function CustomerForm({
   });
 
   const onSubmit = handleSubmit((values) => {
-    const contact = {
+    const contact: UpdateCustomerContactRequestDto = {
       email: values.email,
       phone: values.phone,
       address: buildAddress(values),
     };
+    const commercialInfo = buildCommercialInfo(values);
 
     if (customer) {
-      updateContact.mutate({ id: customer.id, request: contact }, { onSuccess });
+      updateContact.mutate(
+        { id: customer.id, request: contact },
+        {
+          onSuccess: () => {
+            if (!canAssignPriceList) {
+              onSuccess();
+              return;
+            }
+
+            updateCommercialInfo.mutate(
+              { id: customer.id, request: commercialInfo },
+              { onSuccess },
+            );
+          },
+        },
+      );
       return;
     }
 
@@ -79,6 +121,7 @@ export function CustomerForm({
       {
         name: values.name,
         ...contact,
+        ...commercialInfo,
         priceListId: canAssignPriceList ? values.priceListId || null : null,
       },
       { onSuccess },
@@ -107,6 +150,32 @@ export function CustomerForm({
           {errors.phone ? <small>{errors.phone.message}</small> : null}
         </label>
       </div>
+
+      <h3>Datos comerciales</h3>
+      <div className="form-grid">
+        <label className="field">
+          <span>Condición fiscal</span>
+          <select disabled={Boolean(customer) && !canAssignPriceList} {...register('taxCondition')}>
+            {Object.entries(taxConditionLabel).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+          {errors.taxCondition ? <small>{errors.taxCondition.message}</small> : null}
+        </label>
+        <label className="field">
+          <span>Zona</span>
+          <input
+            readOnly={Boolean(customer) && !canAssignPriceList}
+            placeholder="Centro, Norte, Ruta 2..."
+            {...register('zone')}
+          />
+          <span className="field-hint">Opcional. Se usa para segmentar la cartera.</span>
+          {errors.zone ? <small>{errors.zone.message}</small> : null}
+        </label>
+      </div>
+
       <h3>Dirección opcional</h3>
       <label className="field">
         <span>Calle</span>
@@ -142,17 +211,21 @@ export function CustomerForm({
           ) : null}
         </label>
       ) : null}
-      {mutation.error ? <div className="form-error">{getProblemMessage(mutation.error)}</div> : null}
+      {createCustomer.error ? (
+        <div className="form-error">{getProblemMessage(createCustomer.error)}</div>
+      ) : null}
+      {updateContact.error ? (
+        <div className="form-error">{getProblemMessage(updateContact.error)}</div>
+      ) : null}
+      {updateCommercialInfo.error ? (
+        <div className="form-error">{getProblemMessage(updateCommercialInfo.error)}</div>
+      ) : null}
       <div className="form-actions">
         <button className="button button-secondary" type="button" onClick={onCancel}>
           Cancelar
         </button>
-        <button className="button button-primary" disabled={mutation.isPending} type="submit">
-          {mutation.isPending
-            ? 'Guardando...'
-            : customer
-              ? 'Guardar contacto'
-              : 'Crear cliente'}
+        <button className="button button-primary" disabled={isSubmitting} type="submit">
+          {isSubmitting ? 'Guardando...' : customer ? 'Guardar cliente' : 'Crear cliente'}
         </button>
       </div>
     </form>
