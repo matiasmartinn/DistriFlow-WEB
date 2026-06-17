@@ -13,6 +13,7 @@ interface OrderDetailProps {
   products: ProductWithStockDto[];
   productsError: ProblemDetails | null;
   isProductsLoading: boolean;
+  canManage: boolean;
   onAddLine: () => void;
   onCancelOrder: () => void;
   onConfirmOrder: () => void;
@@ -30,6 +31,7 @@ export function OrderDetail({
   products,
   productsError,
   isProductsLoading,
+  canManage,
   onAddLine,
   onCancelOrder,
   onConfirmOrder,
@@ -37,6 +39,7 @@ export function OrderDetail({
   onRemoveLine,
 }: OrderDetailProps) {
   const isDraft = order.status === 'Draft';
+  const canEditDraft = canManage && isDraft;
   const productById = new Map(products.map((product) => [product.id, product]));
   const hasAvailableProducts = products.some(
     (product) => !order.lines.some((line) => line.productId === product.id),
@@ -70,7 +73,7 @@ export function OrderDetail({
       ),
     },
     { header: 'Subtotal', render: (line) => <strong>{formatMoney(line.subtotal)}</strong> },
-    ...(isDraft
+    ...(canEditDraft
       ? [
           {
             header: 'Acciones',
@@ -127,12 +130,12 @@ export function OrderDetail({
       </div>
       <div className="detail-toolbar">
         <p>
-          {isDraft
+          {canEditDraft
             ? 'Los cambios del borrador se guardan al agregar, editar o quitar líneas.'
             : 'Las cantidades y precios corresponden al snapshot guardado en el pedido.'}
         </p>
         <div className="row-actions">
-          {isDraft ? (
+          {canEditDraft ? (
             <>
               <button
                 className="button button-primary"
@@ -152,15 +155,15 @@ export function OrderDetail({
               </button>
             </>
           ) : null}
-          {order.status !== 'Cancelled' ? (
+          {canManage && order.status !== 'Cancelled' ? (
             <button className="button button-danger" type="button" onClick={onCancelOrder}>
               Cancelar pedido
             </button>
           ) : null}
         </div>
       </div>
-      {isDraft && isProductsLoading ? <LoadingState label="Cargando productos..." /> : null}
-      {isDraft && productsError ? (
+      {canEditDraft && isProductsLoading ? <LoadingState label="Cargando productos..." /> : null}
+      {canEditDraft && productsError ? (
         <div className="inline-feedback form-error">{getProblemMessage(productsError)}</div>
       ) : null}
       {!order.lines.length ? (

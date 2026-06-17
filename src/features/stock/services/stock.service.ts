@@ -1,5 +1,10 @@
 import { apiClient } from 'app/api';
-import type { PagedResponseDto, ProductWithStockDto, StockDto } from 'shared/models/api-models';
+import type {
+  PagedResponseDto,
+  ProductWithStockDto,
+  StockDto,
+  StockMovementDto,
+} from 'shared/models/api-models';
 
 export interface IncreaseStockRequestDto {
   amount: number;
@@ -12,6 +17,18 @@ export interface AdjustStockRequestDto {
   rowVersion: number;
   reason: string;
 }
+
+export interface StockMovementFilters {
+  productId?: string;
+  dateFrom?: string;
+  dateTo?: string;
+  referenceType?: string;
+}
+
+const asDateBoundary = (value: string | undefined, endOfDay = false) =>
+  value
+    ? new Date(`${value}T${endOfDay ? '23:59:59.999' : '00:00:00.000'}`).toISOString()
+    : undefined;
 
 const createIdempotencyConfig = () => ({
   headers: {
@@ -41,5 +58,23 @@ export const stockService = {
         request,
         createIdempotencyConfig(),
       )
+      .then((response) => response.data),
+  getMovements: ({
+    productId = '',
+    dateFrom = '',
+    dateTo = '',
+    referenceType = '',
+  }: StockMovementFilters = {}) =>
+    apiClient
+      .get<PagedResponseDto<StockMovementDto>>('/Stocks/movements', {
+        params: {
+          productId: productId || undefined,
+          dateFrom: asDateBoundary(dateFrom),
+          dateTo: asDateBoundary(dateTo, true),
+          referenceType: referenceType || undefined,
+          page: 1,
+          pageSize: 100,
+        },
+      })
       .then((response) => response.data),
 };

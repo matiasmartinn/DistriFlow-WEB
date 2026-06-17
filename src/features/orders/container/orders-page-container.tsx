@@ -48,6 +48,7 @@ const asActionTarget = (order: OrderListItemDto | OrderDetailDto): OrderActionTa
 
 export function OrdersPageContainer() {
   const isAdministrator = useAuthStore((state) => state.user?.role === 'Administrator');
+  const canManageOrders = !isAdministrator;
   const [filters, setFilters] = useState<OrderListFilters>({});
   const [isStartOpen, setIsStartOpen] = useState(false);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
@@ -104,9 +105,7 @@ export function OrdersPageContainer() {
   };
 
   const confirmRemoveLine = () => {
-    if (!selectedOrderId || !removeLineTarget || !selectedOrder.data) {
-      return;
-    }
+    if (!selectedOrderId || !removeLineTarget || !selectedOrder.data) return;
 
     removeOrderLine.mutate(
       {
@@ -129,9 +128,7 @@ export function OrdersPageContainer() {
   };
 
   const confirmSelectedOrder = () => {
-    if (!confirmTarget) {
-      return;
-    }
+    if (!confirmTarget) return;
 
     confirmOrder.mutate(
       { id: confirmTarget.id, request: { rowVersion: confirmTarget.rowVersion } },
@@ -150,9 +147,7 @@ export function OrdersPageContainer() {
   };
 
   const cancelSelectedOrder = (reason?: string) => {
-    if (!cancelTarget) {
-      return;
-    }
+    if (!cancelTarget) return;
 
     cancelOrder.mutate(
       {
@@ -164,10 +159,6 @@ export function OrdersPageContainer() {
       },
       { onSuccess: closeCancel },
     );
-  };
-
-  const clearFilters = () => {
-    setFilters({});
   };
 
   const columns: DataTableColumn<OrderListItemDto>[] = [
@@ -187,9 +178,9 @@ export function OrdersPageContainer() {
             type="button"
             onClick={() => setSelectedOrderId(order.id)}
           >
-            {order.status === 'Draft' ? 'Editar borrador' : 'Ver detalle'}
+            {order.status === 'Draft' && canManageOrders ? 'Editar borrador' : 'Ver detalle'}
           </button>
-          {order.status === 'Draft' ? (
+          {canManageOrders && order.status === 'Draft' ? (
             <button
               className="button button-success button-small"
               disabled={!order.lineCount}
@@ -199,7 +190,7 @@ export function OrdersPageContainer() {
               Confirmar
             </button>
           ) : null}
-          {order.status !== 'Cancelled' ? (
+          {canManageOrders && order.status !== 'Cancelled' ? (
             <button
               className="button button-danger button-small"
               type="button"
@@ -223,9 +214,11 @@ export function OrdersPageContainer() {
             : 'Tus borradores, pedidos confirmados y cancelados.'
         }
         actions={
-          <button className="button button-primary" type="button" onClick={() => setIsStartOpen(true)}>
-            Nuevo pedido
-          </button>
+          canManageOrders ? (
+            <button className="button button-primary" type="button" onClick={() => setIsStartOpen(true)}>
+              Nuevo pedido
+            </button>
+          ) : null
         }
       >
         <OrderFilters
@@ -236,7 +229,7 @@ export function OrdersPageContainer() {
           isUsersDisabled={users.isLoading || Boolean(users.error)}
           users={users.data?.items ?? []}
           onChange={setFilters}
-          onClear={clearFilters}
+          onClear={() => setFilters({})}
         />
         <QueryState
           error={orders.error}
@@ -252,7 +245,7 @@ export function OrdersPageContainer() {
         <PageCard
           title={
             selectedOrder.data
-              ? `${selectedOrder.data.status === 'Draft' ? 'Editar borrador' : 'Detalle'} · ${
+              ? `${selectedOrder.data.status === 'Draft' && canManageOrders ? 'Editar borrador' : 'Detalle'} · ${
                   selectedOrder.data.orderNumber
                 }`
               : 'Detalle de pedido'
@@ -277,6 +270,7 @@ export function OrdersPageContainer() {
                 products={products.data?.items ?? []}
                 productsError={products.error}
                 isProductsLoading={products.isLoading}
+                canManage={canManageOrders}
                 onAddLine={openAddLine}
                 onCancelOrder={() => openCancel(selectedOrder.data!)}
                 onConfirmOrder={() => openConfirm(selectedOrder.data!)}
@@ -320,11 +314,7 @@ export function OrdersPageContainer() {
         </Modal>
       ) : null}
       {removeLineTarget ? (
-        <Modal
-          title="Quitar línea"
-          description={removeLineTarget.productDescription}
-          onClose={closeRemoveLine}
-        >
+        <Modal title="Quitar línea" description={removeLineTarget.productDescription} onClose={closeRemoveLine}>
           <div className="form-stack">
             <p className="modal-note">
               El producto se quitará del borrador. Esta acción no modifica stock.

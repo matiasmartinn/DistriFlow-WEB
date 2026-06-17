@@ -1,17 +1,35 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { ProblemDetails } from 'app/api';
-import type { PagedResponseDto, ProductWithStockDto, StockDto } from 'shared/models/api-models';
+import type {
+  PagedResponseDto,
+  ProductWithStockDto,
+  StockDto,
+  StockMovementDto,
+} from 'shared/models/api-models';
 
 import { stockService } from '../services/stock.service';
-import type { AdjustStockRequestDto, IncreaseStockRequestDto } from '../services/stock.service';
+import type {
+  AdjustStockRequestDto,
+  IncreaseStockRequestDto,
+  StockMovementFilters,
+} from '../services/stock.service';
 
 export const stockQueryKey = ['stock', 'products'] as const;
+export const stockMovementsQueryKey = (filters: StockMovementFilters) =>
+  ['stock', 'movements', filters] as const;
 
 export const useStock = () =>
   useQuery<PagedResponseDto<ProductWithStockDto>, ProblemDetails>({
     queryKey: stockQueryKey,
     queryFn: stockService.getAll,
+  });
+
+export const useStockMovements = (filters: StockMovementFilters, enabled: boolean) =>
+  useQuery<PagedResponseDto<StockMovementDto>, ProblemDetails>({
+    queryKey: stockMovementsQueryKey(filters),
+    queryFn: () => stockService.getMovements(filters),
+    enabled,
   });
 
 type StockMutation =
@@ -36,6 +54,7 @@ export const useManageStock = () => {
         : stockService.adjust(productId, request),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: stockQueryKey });
+      queryClient.invalidateQueries({ queryKey: ['stock', 'movements'] });
       queryClient.invalidateQueries({ queryKey: ['products'] });
     },
   });
