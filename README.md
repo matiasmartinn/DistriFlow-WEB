@@ -1,73 +1,102 @@
-# React + TypeScript + Vite
+# DistriFlow WEB
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+DistriFlow WEB is the React frontend for DistriFlow, a multi-tenant order-taking system for small distributors and their sales representatives.
 
-Currently, two official plugins are available:
+## Objective
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Provide the operational UI for onboarding, login, user administration, customers, products, stock, price lists, distributor configuration and orders integrated with the DistriFlow API.
 
-## React Compiler
+## Main Features
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- Distributor onboarding and login.
+- JWT session persistence and protected routes.
+- Role-based navigation for `Administrator` and `SalesRep`.
+- User management for administrators.
+- Customer, product, stock and price list screens.
+- Order listing, detail, creation, draft editing, confirmation and cancellation.
+- Integration with the API stock policy through backend validation.
 
-## Expanding the ESLint configuration
+## Architecture
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+The frontend is organized by features and follows the project flow:
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```text
+route -> page -> container -> component -> hook -> service -> apiClient -> API
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Server state is handled with React Query. Cross-cutting session state is stored with Zustand. API calls are centralized through the Axios client in `src/app/api`.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Tech Stack
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+- React 19
+- Vite 8
+- TypeScript
+- React Router 7
+- TanStack React Query 5
+- Axios
+- Zustand
+- React Hook Form
+- Zod
+- ESLint
+- pnpm
+
+## Repository Structure
+
+```text
+src/
+  app/          # API client, providers, router and layouts
+  features/     # auth, customers, orders, price-lists, products, settings, stock, users
+  shared/       # shared components, layout, models and utilities
+  store/        # global session store
+public/
 ```
+
+## Requirements
+
+- Node.js compatible with the version required by Vite 8
+- pnpm
+- Running DistriFlow API
+
+## Local Configuration
+
+Create a local `.env` using `.env.example` as reference.
+
+Required variable:
+
+- `VITE_API_BASE_URL`: base URL for the API, for example `http://localhost:5106/api`.
+
+## Commands
+
+Install dependencies:
+
+```bash
+pnpm install
+```
+
+Run locally:
+
+```bash
+pnpm dev
+```
+
+Lint:
+
+```bash
+pnpm lint
+```
+
+Build:
+
+```bash
+pnpm build
+```
+
+Preview production build:
+
+```bash
+pnpm preview
+```
+
+## Related Repository
+
+The backend lives in the separate `DistriFlow-API` repository. This frontend expects the API URL in `VITE_API_BASE_URL`.
