@@ -18,6 +18,10 @@ export interface ChangeUserRoleRequestDto {
   role: UserRole;
 }
 
+export interface DeactivateUserRequestDto {
+  reason: string;
+}
+
 export const usersService = {
   getPaged: ({ searchText = '', role = '', status = '' }: UserListFilters = {}) =>
     apiClient
@@ -35,6 +39,8 @@ export const usersService = {
     apiClient.post<UserDto>('/Users', request).then((response) => response.data),
   changeRole: (id: string, request: ChangeUserRoleRequestDto) =>
     apiClient.patch<void>(`/Users/${id}/role`, request).then((response) => response.data),
-  deactivate: (id: string) =>
-    apiClient.patch<void>(`/Users/${id}/deactivate`).then((response) => response.data),
+  deactivate: (id: string, request: DeactivateUserRequestDto) =>
+    apiClient.patch<void>(`/Users/${id}/deactivate`, request).then((response) => response.data),
+  reactivate: (id: string) =>
+    apiClient.patch<void>(`/Users/${id}/reactivate`).then((response) => response.data),
 };

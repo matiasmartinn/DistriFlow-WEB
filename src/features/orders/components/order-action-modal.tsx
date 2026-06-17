@@ -49,7 +49,7 @@ export function OrderActionModal({
             <>
               Se confirmarán {target.lineCount} líneas por un total de{' '}
               <strong>{formatMoney(target.total)}</strong>. Al confirmar se descontará el stock
-              disponible.
+              segun la politica configurada para la distribuidora.
             </>
           ) : target.status === 'Confirmed' ? (
             'El pedido confirmado quedará cancelado y el stock descontado será repuesto.'

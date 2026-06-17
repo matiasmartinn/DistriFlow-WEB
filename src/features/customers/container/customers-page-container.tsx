@@ -71,7 +71,7 @@ export function CustomersPageContainer() {
     }
 
     return (
-      priceLists.data?.find((priceList) => priceList.id === customer.priceListId)?.name ??
+      priceLists.data?.find((priceList) => priceList.seriesId === customer.priceListId)?.name ??
       'Lista asignada'
     );
   };

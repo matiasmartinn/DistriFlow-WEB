@@ -10,7 +10,7 @@ import { PageCard } from 'shared/layout';
 import type { UserDto } from 'shared/models/api-models';
 
 import { ChangeUserRoleForm, CreateUserForm } from '../components';
-import { useDeactivateUser, useUsers } from '../hooks';
+import { useDeactivateUser, useReactivateUser, useUsers } from '../hooks';
 import type { UserListFilters } from '../services';
 
 export function UsersPageContainer() {
@@ -20,25 +20,53 @@ export function UsersPageContainer() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [roleTarget, setRoleTarget] = useState<UserDto | null>(null);
   const [deactivateTarget, setDeactivateTarget] = useState<UserDto | null>(null);
+  const [deactivationReason, setDeactivationReason] = useState('');
+  const [reactivateTarget, setReactivateTarget] = useState<UserDto | null>(null);
   const users = useUsers({ searchText, role, status });
   const deactivateUser = useDeactivateUser();
+  const reactivateUser = useReactivateUser();
 
   const openDeactivate = (user: UserDto) => {
     deactivateUser.reset();
+    setDeactivationReason('');
     setDeactivateTarget(user);
   };
 
   const closeDeactivate = () => {
     deactivateUser.reset();
     setDeactivateTarget(null);
+    setDeactivationReason('');
   };
 
   const confirmDeactivate = () => {
-    if (!deactivateTarget) {
+    const reason = deactivationReason.trim();
+
+    if (!deactivateTarget || !reason) {
       return;
     }
 
-    deactivateUser.mutate(deactivateTarget.id, { onSuccess: closeDeactivate });
+    deactivateUser.mutate(
+      { id: deactivateTarget.id, request: { reason } },
+      { onSuccess: closeDeactivate },
+    );
+  };
+
+  const openReactivate = (user: UserDto) => {
+    reactivateUser.reset();
+    setReactivateTarget(user);
+  };
+
+  const closeReactivate = () => {
+    reactivateUser.reset();
+    setReactivateTarget(null);
+  };
+
+  const confirmReactivate = () => {
+    if (!reactivateTarget) {
+      return;
+    }
+
+    reactivateUser.mutate(reactivateTarget.id, { onSuccess: closeReactivate });
   };
 
   const clearFilters = () => {
@@ -70,6 +98,15 @@ export function UsersPageContainer() {
               onClick={() => openDeactivate(user)}
             >
               Desactivar
+            </button>
+          ) : null}
+          {user.status === 'Inactive' ? (
+            <button
+              className="button button-success button-small"
+              type="button"
+              onClick={() => openReactivate(user)}
+            >
+              Reactivar
             </button>
           ) : null}
         </div>
@@ -160,8 +197,16 @@ export function UsersPageContainer() {
         >
           <div className="form-stack">
             <p className="modal-note">
-              El usuario quedará inactivo. Esta acción no puede revertirse desde la aplicación.
+              El usuario quedará inactivo y no podrá iniciar sesión hasta que sea reactivado.
             </p>
+            <label className="field">
+              <span>Motivo</span>
+              <input
+                autoFocus
+                value={deactivationReason}
+                onChange={(event) => setDeactivationReason(event.target.value)}
+              />
+            </label>
             {deactivateUser.error ? (
               <div className="form-error">{getProblemMessage(deactivateUser.error)}</div>
             ) : null}
@@ -171,11 +216,40 @@ export function UsersPageContainer() {
               </button>
               <button
                 className="button button-danger"
-                disabled={deactivateUser.isPending}
+                disabled={deactivateUser.isPending || !deactivationReason.trim()}
                 type="button"
                 onClick={confirmDeactivate}
               >
                 {deactivateUser.isPending ? 'Desactivando...' : 'Desactivar usuario'}
+              </button>
+            </div>
+          </div>
+        </Modal>
+      ) : null}
+      {reactivateTarget ? (
+        <Modal
+          title="Reactivar usuario"
+          description={`${reactivateTarget.name} - ${reactivateTarget.email}`}
+          onClose={closeReactivate}
+        >
+          <div className="form-stack">
+            <p className="modal-note">
+              El usuario volvera a estar activo y podra operar segun su rol actual.
+            </p>
+            {reactivateUser.error ? (
+              <div className="form-error">{getProblemMessage(reactivateUser.error)}</div>
+            ) : null}
+            <div className="form-actions">
+              <button className="button button-secondary" type="button" onClick={closeReactivate}>
+                Cancelar
+              </button>
+              <button
+                className="button button-success"
+                disabled={reactivateUser.isPending}
+                type="button"
+                onClick={confirmReactivate}
+              >
+                {reactivateUser.isPending ? 'Reactivando...' : 'Reactivar usuario'}
               </button>
             </div>
           </div>

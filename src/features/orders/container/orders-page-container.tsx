@@ -47,8 +47,9 @@ const asActionTarget = (order: OrderListItemDto | OrderDetailDto): OrderActionTa
 });
 
 export function OrdersPageContainer() {
-  const isAdministrator = useAuthStore((state) => state.user?.role === 'Administrator');
-  const canManageOrders = !isAdministrator;
+  const currentUserRole = useAuthStore((state) => state.user?.role);
+  const isAdministrator = currentUserRole === 'Administrator';
+  const canManageOrders = isAdministrator || currentUserRole === 'SalesRep';
   const [filters, setFilters] = useState<OrderListFilters>({});
   const [isStartOpen, setIsStartOpen] = useState(false);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);

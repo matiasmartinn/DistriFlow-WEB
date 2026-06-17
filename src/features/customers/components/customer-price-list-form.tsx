@@ -46,7 +46,7 @@ export function CustomerPriceListForm({
         <select disabled={isPriceListsLoading || Boolean(priceListsError)} {...register('priceListId')}>
           <option value="">Usar precio base</option>
           {priceLists.map((priceList) => (
-            <option key={priceList.id} value={priceList.id}>
+            <option key={priceList.id} value={priceList.seriesId}>
               {priceList.name}
             </option>
           ))}
