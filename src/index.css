@@ -747,6 +747,17 @@ p {
   background: #f8fafc;
 }
 
+.checkbox-field {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.checkbox-field input {
+  width: 16px;
+  height: 16px;
+}
+
 .form-error {
   border: 1px solid #fecaca;
   border-radius: 8px;

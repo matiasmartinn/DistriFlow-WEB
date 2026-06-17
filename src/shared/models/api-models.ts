@@ -11,7 +11,12 @@ export type PriceListStatus = 'Draft' | 'Active' | 'Inactive';
 export type StockPolicy = 'RequireAvailableStock' | 'AllowNegativeStock';
 export type PriceFallbackPolicy = 'UseLastValidPrice' | 'RejectOrder';
 export type PriceOrigin = 'PriceList' | 'LastValidPrice';
-export type StockMovementType = 'Increase' | 'Adjustment' | 'OrderConfirmation';
+export type StockMovementType =
+  | 'Entry'
+  | 'Exit'
+  | 'AdjustmentIncrease'
+  | 'AdjustmentDecrease'
+  | 'OrderCancellationReversal';
 
 export interface LoginResponseDto {
   accessToken: string;
@@ -62,6 +67,7 @@ export interface StockDto {
   productId: string;
   available: number;
   saleUnit: string;
+  rowVersion: number;
 }
 
 export interface CustomerDto {

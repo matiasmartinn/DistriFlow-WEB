@@ -1,6 +1,5 @@
 import { useState } from 'react';
 
-import { getProblemMessage } from 'app/api';
 import { DataTable } from 'shared/components/data-table';
 import type { DataTableColumn } from 'shared/components/data-table';
 import { Modal } from 'shared/components/modal';
@@ -10,18 +9,28 @@ import { PageCard } from 'shared/layout';
 import type { ProductWithStockDto } from 'shared/models/api-models';
 import { useAuthStore } from 'store/auth-store';
 
-import { useManageStock, useStock } from '../hooks/use-stock';
+import { StockManagementForm } from '../components';
+import { useStock } from '../hooks/use-stock';
 
 export function StockPageContainer() {
   const isAdministrator = useAuthStore((state) => state.user?.role === 'Administrator');
   const stock = useStock();
-  const manageStock = useManageStock();
   const [selectedProduct, setSelectedProduct] = useState<ProductWithStockDto | null>(null);
-  const [operation, setOperation] = useState<'increase' | 'adjust'>('increase');
-  const [amount, setAmount] = useState('');
+
+  const closeModal = () => {
+    setSelectedProduct(null);
+  };
 
   const columns: DataTableColumn<ProductWithStockDto>[] = [
-    { header: 'Producto', render: (product) => <strong>{product.name}</strong> },
+    {
+      header: 'Producto',
+      render: (product) => (
+        <span className="stacked-cell">
+          <strong>{product.name}</strong>
+          <small>{product.status === 'Discontinued' ? 'Discontinuado' : 'Activo'}</small>
+        </span>
+      ),
+    },
     { header: 'SKU', render: (product) => product.sku || 'Sin código' },
     { header: 'Disponible', render: (product) => `${product.available} ${product.saleUnit}` },
     {
@@ -33,7 +42,11 @@ export function StockPageContainer() {
           {
             header: 'Acciones',
             render: (product: ProductWithStockDto) => (
-              <button className="button button-secondary button-small" type="button" onClick={() => setSelectedProduct(product)}>
+              <button
+                className="button button-secondary button-small"
+                type="button"
+                onClick={() => setSelectedProduct(product)}
+              >
                 Gestionar
               </button>
             ),
@@ -42,25 +55,16 @@ export function StockPageContainer() {
       : []),
   ];
 
-  const handleSubmit = () => {
-    if (!selectedProduct || !amount || Number(amount) < 0) {
-      return;
-    }
-
-    manageStock.mutate(
-      { productId: selectedProduct.id, amount: Number(amount), operation },
-      {
-        onSuccess: () => {
-          setSelectedProduct(null);
-          setAmount('');
-        },
-      },
-    );
-  };
-
   return (
     <>
-      <PageCard title="Existencias actuales" description={isAdministrator ? 'Ingresá mercadería o ajustá la cantidad real.' : 'Vista de solo lectura.'}>
+      <PageCard
+        title="Existencias actuales"
+        description={
+          isAdministrator
+            ? 'Ingresá mercadería o ajustá la cantidad real por producto.'
+            : 'Vista de solo lectura.'
+        }
+      >
         <QueryState
           error={stock.error}
           isEmpty={!stock.data?.items.length}
@@ -74,31 +78,14 @@ export function StockPageContainer() {
       {selectedProduct ? (
         <Modal
           title={`Gestionar stock · ${selectedProduct.name}`}
-          description={`Stock actual: ${selectedProduct.available} ${selectedProduct.saleUnit}`}
-          onClose={() => setSelectedProduct(null)}
+          description={`SKU: ${selectedProduct.sku || 'Sin código'}`}
+          onClose={closeModal}
         >
-          <div className="form-stack">
-            <label className="field">
-              <span>Operación</span>
-              <select value={operation} onChange={(event) => setOperation(event.target.value as 'increase' | 'adjust')}>
-                <option value="increase">Ingreso</option>
-                <option value="adjust">Ajuste</option>
-              </select>
-            </label>
-            <label className="field">
-              <span>{operation === 'increase' ? 'Cantidad a ingresar' : 'Nueva cantidad disponible'}</span>
-              <input min="0" step="0.01" type="number" value={amount} onChange={(event) => setAmount(event.target.value)} />
-            </label>
-            {manageStock.error ? <div className="form-error">{getProblemMessage(manageStock.error)}</div> : null}
-            <div className="form-actions">
-              <button className="button button-secondary" type="button" onClick={() => setSelectedProduct(null)}>
-                Cancelar
-              </button>
-              <button className="button button-primary" disabled={manageStock.isPending} type="button" onClick={handleSubmit}>
-                {manageStock.isPending ? 'Guardando...' : 'Guardar stock'}
-              </button>
-            </div>
-          </div>
+          <StockManagementForm
+            product={selectedProduct}
+            onCancel={closeModal}
+            onSuccess={closeModal}
+          />
         </Modal>
       ) : null}
     </>

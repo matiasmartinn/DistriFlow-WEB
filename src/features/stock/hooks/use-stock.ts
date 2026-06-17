@@ -4,6 +4,7 @@ import type { ProblemDetails } from 'app/api';
 import type { PagedResponseDto, ProductWithStockDto, StockDto } from 'shared/models/api-models';
 
 import { stockService } from '../services/stock.service';
+import type { AdjustStockRequestDto, IncreaseStockRequestDto } from '../services/stock.service';
 
 export const stockQueryKey = ['stock', 'products'] as const;
 
@@ -13,20 +14,26 @@ export const useStock = () =>
     queryFn: stockService.getAll,
   });
 
-interface StockMutation {
-  productId: string;
-  amount: number;
-  operation: 'increase' | 'adjust';
-}
+type StockMutation =
+  | {
+      productId: string;
+      operation: 'increase';
+      request: IncreaseStockRequestDto;
+    }
+  | {
+      productId: string;
+      operation: 'adjust';
+      request: AdjustStockRequestDto;
+    };
 
 export const useManageStock = () => {
   const queryClient = useQueryClient();
 
   return useMutation<StockDto, ProblemDetails, StockMutation>({
-    mutationFn: ({ productId, amount, operation }) =>
+    mutationFn: ({ productId, operation, request }) =>
       operation === 'increase'
-        ? stockService.increase(productId, amount)
-        : stockService.adjust(productId, amount),
+        ? stockService.increase(productId, request)
+        : stockService.adjust(productId, request),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: stockQueryKey });
       queryClient.invalidateQueries({ queryKey: ['products'] });
