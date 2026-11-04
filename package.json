@@ -7,7 +7,10 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node scripts/verify-stage-one.mjs && node scripts/verify-stage-two.mjs && node scripts/verify-realtime-client.mjs",
+    "check": "pnpm lint && pnpm test && pnpm build",
+    "test:realtime": "node scripts/verify-realtime.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.9.2",
