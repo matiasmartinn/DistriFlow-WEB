@@ -35,3 +35,20 @@ docs/
 prompts/
 audits/
 analysis/
+
+# Version the maintained engineering guides; keep local reports ignored.
+!docs/
+docs/*
+!docs/agents/
+docs/agents/*
+!docs/agents/frontend-development-guide.md
+!docs/agents/realtime.md
+!docs/agents/improvement-progress.md
+!docs/ui/
+docs/ui/*
+!docs/ui/distriflow-wireframes.md
+!docs/validation/
+docs/validation/*
+!docs/validation/local-validation.md
+!docs/validation/improvement-files.md
+!docs/validation/operational-improvements.md

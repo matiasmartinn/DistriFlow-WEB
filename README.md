@@ -91,6 +91,21 @@ Build:
 pnpm build
 ```
 
+Full local check (lint, controlled regressions and production build):
+
+```bash
+pnpm check
+pnpm audit --prod
+```
+
+CI runs the same checks on pushes and pull requests. The API integration suite is maintained
+in the backend repository. Browser checks are separate from these controlled regressions.
+See [local validation](docs/validation/local-validation.md) and the
+[development guide](docs/agents/frontend-development-guide.md).
+
+Stock exposes current inventory and administrative entry/adjustment actions. The movement-history
+screen is outside the current MVP. Dashboard indicators are not yet calculated.
+
 Preview production build:
 
 ```bash
