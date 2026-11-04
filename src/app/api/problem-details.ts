@@ -13,5 +13,10 @@ export interface ProblemDetails {
   };
 }
 
-export const getProblemMessage = (error: ProblemDetails | null | undefined) =>
-  error?.detail ?? error?.title ?? 'No pudimos completar la operación.';
+export const getProblemMessage = (error: ProblemDetails | null | undefined) => {
+  if (error?.code === 'order.concurrency_conflict' || error?.code === 'stock.change_conflict') {
+    return 'Otra operación modificó estos datos. Cerrá el formulario y volvé a abrirlo para revisar los valores actualizados antes de guardar.';
+  }
+
+  return error?.detail ?? error?.title ?? 'No pudimos completar la operación.';
+};

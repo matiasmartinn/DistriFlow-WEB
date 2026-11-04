@@ -1,4 +1,5 @@
 import { apiClient } from 'app/api';
+import { idempotentRequest } from 'app/api/idempotency';
 import type {
   PagedResponseDto,
   ProductWithStockDto,
@@ -30,12 +31,6 @@ const asDateBoundary = (value: string | undefined, endOfDay = false) =>
     ? new Date(`${value}T${endOfDay ? '23:59:59.999' : '00:00:00.000'}`).toISOString()
     : undefined;
 
-const createIdempotencyConfig = () => ({
-  headers: {
-    'Idempotency-Key': crypto.randomUUID(),
-  },
-});
-
 export const stockService = {
   getAll: () =>
     apiClient
@@ -44,22 +39,21 @@ export const stockService = {
       })
       .then((response) => response.data),
   increase: (productId: string, request: IncreaseStockRequestDto) =>
-    apiClient
+    idempotentRequest(`/Stocks/by-product/${productId}/increase`, request, (config) => apiClient
       .post<StockDto>(
         `/Stocks/by-product/${productId}/increase`,
         request,
-        createIdempotencyConfig(),
+        config,
       )
-      .then((response) => response.data),
+      .then((response) => response.data)),
   adjust: (productId: string, request: AdjustStockRequestDto) =>
-    apiClient
+    idempotentRequest(`/Stocks/by-product/${productId}/adjust`, request, (config) => apiClient
       .put<StockDto>(
         `/Stocks/by-product/${productId}/adjust`,
         request,
-        createIdempotencyConfig(),
+        config,
       )
-      .then((response) => response.data),
-  getMovements: ({
+      .then((response) => response.data)),  getMovements: ({
     productId = '',
     dateFrom = '',
     dateTo = '',

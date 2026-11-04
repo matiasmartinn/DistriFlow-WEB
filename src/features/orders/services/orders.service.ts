@@ -1,4 +1,5 @@
 import { apiClient } from 'app/api';
+import { idempotentRequest } from 'app/api/idempotency';
 import type {
   OrderDetailDto,
   OrderDto,
@@ -44,12 +45,6 @@ const asDateBoundary = (value: string | undefined, endOfDay = false) =>
     ? new Date(`${value}T${endOfDay ? '23:59:59.999' : '00:00:00.000'}`).toISOString()
     : undefined;
 
-const createIdempotencyConfig = () => ({
-  headers: {
-    'Idempotency-Key': crypto.randomUUID(),
-  },
-});
-
 export const ordersService = {
   getPaged: ({
     status = '',
@@ -74,9 +69,9 @@ export const ordersService = {
   getById: (id: string) =>
     apiClient.get<OrderDetailDto>(`/Orders/${id}`).then((response) => response.data),
   start: (request: StartOrderRequestDto) =>
-    apiClient
-      .post<OrderDto>('/Orders', request, createIdempotencyConfig())
-      .then((response) => response.data),
+    idempotentRequest('/Orders', request, (config) =>
+      apiClient.post<OrderDto>('/Orders', request, config).then((response) => response.data),
+    ),
   addLine: (id: string, request: OrderLineRequestDto) =>
     apiClient.post<OrderDto>(`/Orders/${id}/lines`, request).then((response) => response.data),
   changeLineQuantity: (
@@ -94,11 +89,11 @@ export const ordersService = {
       })
       .then((response) => response.data),
   confirm: (id: string, request: ConfirmOrderRequestDto) =>
-    apiClient
-      .patch<OrderDto>(`/Orders/${id}/confirm`, request, createIdempotencyConfig())
-      .then((response) => response.data),
+    idempotentRequest(`/Orders/${id}/confirm`, request, (config) =>
+      apiClient.patch<OrderDto>(`/Orders/${id}/confirm`, request, config).then((response) => response.data),
+    ),
   cancel: (id: string, request: CancelOrderRequestDto) =>
-    apiClient
-      .patch<OrderDto>(`/Orders/${id}/cancel`, request, createIdempotencyConfig())
-      .then((response) => response.data),
+    idempotentRequest(`/Orders/${id}/cancel`, request, (config) =>
+      apiClient.patch<OrderDto>(`/Orders/${id}/cancel`, request, config).then((response) => response.data),
+    ),
 };

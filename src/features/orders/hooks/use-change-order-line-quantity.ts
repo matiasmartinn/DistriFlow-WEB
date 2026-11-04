@@ -19,6 +19,11 @@ export const useChangeOrderLineQuantity = () => {
   return useMutation<OrderDto, ProblemDetails, ChangeOrderLineQuantityMutation>({
     mutationFn: ({ id, productId, request }) =>
       ordersService.changeLineQuantity(id, productId, request),
+    onError: (error) => {
+      if (error.status === 409) {
+        return queryClient.invalidateQueries({ queryKey: ordersQueryKeys.all });
+      }
+    },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ordersQueryKeys.all }),
   });
 };

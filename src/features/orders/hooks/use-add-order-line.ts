@@ -17,6 +17,11 @@ export const useAddOrderLine = () => {
 
   return useMutation<OrderDto, ProblemDetails, AddOrderLineMutation>({
     mutationFn: ({ id, request }) => ordersService.addLine(id, request),
+    onError: (error) => {
+      if (error.status === 409) {
+        return queryClient.invalidateQueries({ queryKey: ordersQueryKeys.all });
+      }
+    },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ordersQueryKeys.all }),
   });
 };

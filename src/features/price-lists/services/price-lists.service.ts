@@ -1,4 +1,5 @@
 import { apiClient } from 'app/api';
+import { idempotentRequest } from 'app/api/idempotency';
 import type { PriceListDto } from 'shared/models/api-models';
 
 export interface SavePriceListRequestDto {
@@ -13,12 +14,6 @@ export interface ActivatePriceListRequestDto {
   validFromUtc: string;
   validUntilUtc: string | null;
 }
-
-const createIdempotencyConfig = () => ({
-  headers: {
-    'Idempotency-Key': crypto.randomUUID(),
-  },
-});
 
 export const priceListsService = {
   getAll: (includeInactive = false) =>
@@ -46,9 +41,9 @@ export const priceListsService = {
       .delete<void>(`/PriceLists/${id}/products/${productId}`)
       .then((response) => response.data),
   activate: (id: string, request: ActivatePriceListRequestDto) =>
-    apiClient
-      .patch<PriceListDto>(`/PriceLists/${id}/activate`, request, createIdempotencyConfig())
-      .then((response) => response.data),
+    idempotentRequest(`/PriceLists/${id}/activate`, request, (config) => apiClient
+      .patch<PriceListDto>(`/PriceLists/${id}/activate`, request, config)
+      .then((response) => response.data)),
   deactivate: (id: string) =>
     apiClient.patch<void>(`/PriceLists/${id}/deactivate`).then((response) => response.data),
 };

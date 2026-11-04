@@ -52,6 +52,11 @@ export const useManageStock = () => {
       operation === 'increase'
         ? stockService.increase(productId, request)
         : stockService.adjust(productId, request),
+    onError: (error) => {
+      if (error.status === 409) {
+        return queryClient.invalidateQueries({ queryKey: stockQueryKey });
+      }
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: stockQueryKey });
       queryClient.invalidateQueries({ queryKey: ['stock', 'movements'] });
