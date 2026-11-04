@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { getProblemMessage } from 'app/api';
 import type { ProblemDetails } from 'app/api';
 import { DataTable } from 'shared/components/data-table';
@@ -38,6 +39,7 @@ export function OrderDetail({
   onEditLine,
   onRemoveLine,
 }: OrderDetailProps) {
+  const [openedVersion] = useState(order.rowVersion);
   const isDraft = order.status === 'Draft';
   const canEditDraft = canManage && isDraft;
   const productById = new Map(products.map((product) => [product.id, product]));
@@ -99,6 +101,7 @@ export function OrderDetail({
 
   return (
     <>
+      {openedVersion !== order.rowVersion ? <p className="inline-feedback" role="status">El pedido se actualizó. Estás viendo la versión más reciente.</p> : null}
       <div className="order-summary">
         <div>
           <span>Pedido</span>

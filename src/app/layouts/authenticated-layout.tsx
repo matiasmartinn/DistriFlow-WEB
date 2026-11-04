@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 
 import { queryClient } from 'app/api';
+import { RealtimeProvider } from 'app/realtime/realtime-provider';
 import { PATHS } from 'app/router/paths';
 import { useCurrentUser } from 'features/auth/hooks/use-current-user';
 import { useAuthStore } from 'store/auth-store';
@@ -91,7 +92,7 @@ export function AuthenticatedLayout() {
           </div>
         </header>
         <div className="content-area">
-          <Outlet />
+          <RealtimeProvider><Outlet /></RealtimeProvider>
         </div>
       </div>
     </div>

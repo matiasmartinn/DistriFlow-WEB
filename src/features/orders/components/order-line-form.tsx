@@ -51,6 +51,8 @@ export function OrderLineForm({
   const addOrderLine = useAddOrderLine();
   const changeOrderLineQuantity = useChangeOrderLineQuantity();
   const mutation = line ? changeOrderLineQuantity : addOrderLine;
+  const [openedVersion] = useState(order.rowVersion);
+  const isStale = openedVersion !== order.rowVersion || order.status !== 'Draft';
   const [selection, setSelection] = useState<ProductWithStockDto | null>(null);
   const availableProducts = products.filter(
     (product) =>
@@ -76,12 +78,13 @@ export function OrderLineForm({
   const productField = register('productId');
 
   const onSubmit = handleSubmit((values) => {
+    if (isStale) return;
     if (line) {
       changeOrderLineQuantity.mutate(
         {
           id: order.id,
           productId: line.productId,
-          request: { amount: values.amount, rowVersion: order.rowVersion },
+          request: { amount: values.amount, rowVersion: openedVersion },
         },
         { onSuccess },
       );
@@ -103,6 +106,9 @@ export function OrderLineForm({
 
   return (
     <form className="form-stack" onSubmit={onSubmit}>
+      {isStale ? (
+        <p className="form-error" role="alert">El pedido cambió mientras lo editabas. Tus datos siguen visibles. Cerrá este formulario y revisá el pedido actualizado antes de volver a editar.</p>
+      ) : null}
       {!line ? (
         <label className="field">
           <span>Buscar producto por nombre o SKU</span>
@@ -191,7 +197,7 @@ export function OrderLineForm({
         <button
           className="button button-primary"
           disabled={
-            mutation.isPending ||
+            isStale || mutation.isPending ||
             (!line && (isProductsLoading || Boolean(productsError) || !selectedProduct))
           }
           type="submit"

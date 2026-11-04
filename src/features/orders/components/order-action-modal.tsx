@@ -1,5 +1,7 @@
 import { useState } from 'react';
 
+import { useOrder } from '../hooks/use-order';
+
 import { getProblemMessage } from 'app/api';
 import type { ProblemDetails } from 'app/api';
 import { Modal } from 'shared/components/modal';
@@ -33,6 +35,8 @@ export function OrderActionModal({
   onClose,
   onConfirm,
 }: OrderActionModalProps) {
+  const currentOrder = useOrder(target.id);
+  const isStale = Boolean(currentOrder.data && currentOrder.data.rowVersion !== target.rowVersion);
   const isConfirm = action === 'confirm';
   const [reason, setReason] = useState('');
   const trimmedReason = reason.trim();
@@ -67,6 +71,7 @@ export function OrderActionModal({
             />
           </label>
         ) : null}
+        {isStale ? <p className="form-error" role="alert">El pedido cambió. Volvé y revisá la versión actual antes de continuar.</p> : null}
         {error ? <div className="form-error">{getProblemMessage(error)}</div> : null}
         <div className="form-actions">
           <button className="button button-secondary" type="button" onClick={onClose}>
@@ -74,9 +79,9 @@ export function OrderActionModal({
           </button>
           <button
             className={`button ${isConfirm ? 'button-success' : 'button-danger'}`}
-            disabled={isPending || (isConfirm && !target.lineCount) || (!isConfirm && !trimmedReason)}
+            disabled={isStale || currentOrder.isLoading || Boolean(currentOrder.error) || isPending || (isConfirm && !target.lineCount) || (!isConfirm && !trimmedReason)}
             type="button"
-            onClick={() => onConfirm(trimmedReason)}
+            onClick={() => { if (!isStale) onConfirm(trimmedReason); }}
           >
             {isPending
               ? isConfirm

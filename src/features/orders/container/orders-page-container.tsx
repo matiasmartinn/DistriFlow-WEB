@@ -58,6 +58,7 @@ export function OrdersPageContainer() {
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
   const [isLineFormOpen, setIsLineFormOpen] = useState(false);
   const [editingLine, setEditingLine] = useState<OrderLineDto | null>(null);
+  const [removeLineVersion, setRemoveLineVersion] = useState<number | null>(null);
   const [removeLineTarget, setRemoveLineTarget] = useState<OrderLineDto | null>(null);
   const [confirmTarget, setConfirmTarget] = useState<OrderActionTarget | null>(null);
   const [cancelTarget, setCancelTarget] = useState<OrderActionTarget | null>(null);
@@ -106,6 +107,7 @@ export function OrdersPageContainer() {
 
   const openRemoveLine = (line: OrderLineDto) => {
     removeOrderLine.reset();
+    setRemoveLineVersion(selectedOrder.data?.rowVersion ?? null);
     setRemoveLineTarget(line);
   };
 
@@ -115,7 +117,8 @@ export function OrdersPageContainer() {
   };
 
   const confirmRemoveLine = () => {
-    if (!selectedOrderId || !removeLineTarget || !selectedOrder.data) return;
+    if (!selectedOrderId || !removeLineTarget || !selectedOrder.data
+      || removeLineVersion !== selectedOrder.data.rowVersion) return;
 
     removeOrderLine.mutate(
       {
@@ -341,6 +344,9 @@ export function OrdersPageContainer() {
             <p className="modal-note">
               El producto se quitará del borrador. Esta acción no modifica stock.
             </p>
+            {removeLineVersion !== selectedOrder.data?.rowVersion ? (
+              <p className="form-error" role="alert">El pedido cambió. Volvé y revisá la versión actual antes de quitar la línea.</p>
+            ) : null}
             {removeOrderLine.error ? (
               <div className="form-error">{getProblemMessage(removeOrderLine.error)}</div>
             ) : null}
@@ -350,7 +356,7 @@ export function OrdersPageContainer() {
               </button>
               <button
                 className="button button-danger"
-                disabled={removeOrderLine.isPending}
+                disabled={removeOrderLine.isPending || removeLineVersion !== selectedOrder.data?.rowVersion}
                 type="button"
                 onClick={confirmRemoveLine}
               >
