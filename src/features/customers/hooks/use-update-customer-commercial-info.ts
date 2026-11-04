@@ -16,6 +16,9 @@ export const useUpdateCustomerCommercialInfo = () => {
 
   return useMutation<void, ProblemDetails, UpdateCustomerCommercialInfoMutation>({
     mutationFn: ({ id, request }) => customersService.updateCommercialInfo(id, request),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: customersQueryKeys.all }),
+    onSuccess: () => Promise.all([
+      queryClient.invalidateQueries({ queryKey: customersQueryKeys.all }),
+      queryClient.invalidateQueries({ queryKey: ['orders'] }),
+    ]),
   });
 };

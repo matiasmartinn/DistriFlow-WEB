@@ -52,6 +52,7 @@ const buildAddress = (values: CustomerFormValues): CustomerAddressRequestDto | n
 const buildCommercialInfo = (
   values: CustomerFormValues,
 ): UpdateCustomerCommercialInfoRequestDto => ({
+  name: values.name,
   zone: values.zone.trim() || null,
   taxCondition: values.taxCondition,
 });
@@ -132,16 +133,16 @@ export function CustomerForm({
     <form className="form-stack" onSubmit={onSubmit}>
       <label className="field">
         <span>Nombre</span>
-        <input autoFocus={!customer} readOnly={Boolean(customer)} {...register('name')} />
-        {customer ? (
-          <span className="field-hint">El nombre no puede modificarse desde esta pantalla.</span>
+        <input autoFocus={!customer || canAssignPriceList} maxLength={200} readOnly={Boolean(customer) && !canAssignPriceList} {...register('name')} />
+        {customer && !canAssignPriceList ? (
+          <span className="field-hint">El administrador puede corregir el nombre del cliente.</span>
         ) : null}
         {errors.name ? <small>{errors.name.message}</small> : null}
       </label>
       <div className="form-grid">
         <label className="field">
           <span>Email</span>
-          <input autoFocus={Boolean(customer)} type="email" {...register('email')} />
+          <input autoFocus={Boolean(customer) && !canAssignPriceList} type="email" {...register('email')} />
           {errors.email ? <small>{errors.email.message}</small> : null}
         </label>
         <label className="field">

@@ -24,6 +24,7 @@ export interface UpdateCustomerContactRequestDto {
 }
 
 export interface UpdateCustomerCommercialInfoRequestDto {
+  name?: string;
   zone: string | null;
   taxCondition: TaxCondition;
 }

@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 export const customerSchema = z
   .object({
-    name: z.string().trim().min(1, 'Ingresá el nombre del cliente.'),
+    name: z.string().trim().min(1, 'Ingresá el nombre del cliente.').max(200, 'El nombre no puede superar 200 caracteres.'),
     email: z.string().trim().email('Ingresá un email válido.'),
     phone: z.string().trim().min(1, 'Ingresá el teléfono.'),
     zone: z.string(),
