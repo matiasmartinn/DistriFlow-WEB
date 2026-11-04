@@ -1,7 +1,7 @@
 import { apiClient } from 'app/api';
-import type { PagedResponseDto, UserDto, UserRole } from 'shared/models/api-models';
+import type { PaginationRequest, PagedResponseDto, UserDto, UserRole } from 'shared/models/api-models';
 
-export interface UserListFilters {
+export interface UserListFilters extends PaginationRequest {
   searchText?: string;
   role?: '' | UserRole;
   status?: '' | 'Active' | 'Inactive';
@@ -23,12 +23,24 @@ export interface DeactivateUserRequestDto {
 }
 
 export const usersService = {
-  getPaged: ({ searchText = '', role = '', status = '' }: UserListFilters = {}) =>
+  getCatalog: async (): Promise<UserDto[]> => {
+    const users: UserDto[] = [];
+    let page = 1;
+    let totalPages: number;
+    do {
+      const result = await usersService.getPaged({ page, pageSize: 100 });
+      users.push(...result.items);
+      totalPages = result.totalPages;
+      page++;
+    } while (page <= totalPages);
+    return users;
+  },
+  getPaged: ({ searchText = '', role = '', status = '', page = 1, pageSize = 20 }: UserListFilters = {}) =>
     apiClient
       .get<PagedResponseDto<UserDto>>('/Users', {
         params: {
-          page: 1,
-          pageSize: 100,
+          page,
+          pageSize,
           searchText: searchText || undefined,
           role: role || undefined,
           status: status || undefined,

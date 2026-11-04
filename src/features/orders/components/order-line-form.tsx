@@ -1,8 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 
 import { getProblemMessage } from 'app/api';
 import type { ProblemDetails } from 'app/api';
+import { useProductStock } from 'features/stock/hooks/use-stock';
+import { Pagination } from 'shared/components/pagination';
 import type { OrderDetailDto, OrderLineDto, ProductWithStockDto } from 'shared/models/api-models';
 import { formatMoney } from 'shared/utils/formatters';
 
@@ -15,6 +18,14 @@ interface OrderLineFormProps {
   products: ProductWithStockDto[];
   productsError: ProblemDetails | null;
   isProductsLoading: boolean;
+  productSearch: string;
+  productPage: number;
+  productPageSize: number;
+  productTotalCount?: number;
+  productTotalPages?: number;
+  onProductSearch: (search: string) => void;
+  onProductPageChange: (page: number) => void;
+  onProductPageSizeChange: (size: number) => void;
   line?: OrderLineDto;
   onCancel: () => void;
   onSuccess: () => void;
@@ -25,6 +36,14 @@ export function OrderLineForm({
   products,
   productsError,
   isProductsLoading,
+  productSearch,
+  productPage,
+  productPageSize,
+  productTotalCount,
+  productTotalPages,
+  onProductSearch,
+  onProductPageChange,
+  onProductPageSizeChange,
   line,
   onCancel,
   onSuccess,
@@ -32,6 +51,7 @@ export function OrderLineForm({
   const addOrderLine = useAddOrderLine();
   const changeOrderLineQuantity = useChangeOrderLineQuantity();
   const mutation = line ? changeOrderLineQuantity : addOrderLine;
+  const [selection, setSelection] = useState<ProductWithStockDto | null>(null);
   const availableProducts = products.filter(
     (product) =>
       product.id === line?.productId ||
@@ -50,7 +70,10 @@ export function OrderLineForm({
     },
   });
   const selectedProductId = useWatch({ control, name: 'productId' });
-  const selectedProduct = products.find((product) => product.id === selectedProductId);
+  const selectedProduct = products.find((product) => product.id === selectedProductId)
+    ?? (selection?.id === selectedProductId ? selection : undefined);
+  const selectedStock = useProductStock(selectedProductId || undefined);
+  const productField = register('productId');
 
   const onSubmit = handleSubmit((values) => {
     if (line) {
@@ -80,6 +103,13 @@ export function OrderLineForm({
 
   return (
     <form className="form-stack" onSubmit={onSubmit}>
+      {!line ? (
+        <label className="field">
+          <span>Buscar producto por nombre o SKU</span>
+          <input type="search" value={productSearch}
+            onChange={(event) => onProductSearch(event.target.value)} />
+        </label>
+      ) : null}
       <label className="field">
         <span>Producto</span>
         {line ? (
@@ -91,9 +121,16 @@ export function OrderLineForm({
           <select
             autoFocus
             disabled={isProductsLoading || Boolean(productsError)}
-            {...register('productId')}
+            {...productField}
+            onChange={(event) => {
+              void productField.onChange(event);
+              setSelection(products.find((product) => product.id === event.target.value) ?? null);
+            }}
           >
             <option value="">Seleccionar producto activo</option>
+            {selectedProduct && !availableProducts.some((product) => product.id === selectedProduct.id) ? (
+              <option value={selectedProduct.id}>{selectedProduct.name}</option>
+            ) : null}
             {availableProducts.map((product) => (
               <option key={product.id} value={product.id}>
                 {product.name}
@@ -104,11 +141,21 @@ export function OrderLineForm({
         )}
         {errors.productId ? <small>{errors.productId.message}</small> : null}
       </label>
+      {!line ? (
+        <>
+          {!isProductsLoading && !productsError && !availableProducts.length ? (
+            <p role="status">No hay productos para agregar en esta página. Probá otra búsqueda o página.</p>
+          ) : null}
+          <Pagination page={productPage} pageSize={productPageSize}
+            totalCount={productTotalCount} totalPages={productTotalPages} isLoading={isProductsLoading}
+            onPageChange={onProductPageChange} onPageSizeChange={onProductPageSizeChange} />
+        </>
+      ) : null}
       {selectedProduct ? (
         <div className="summary-box">
           <span>Stock disponible</span>
           <strong>
-            {selectedProduct.available} {selectedProduct.saleUnit}
+            {selectedStock.error ? 'No disponible' : selectedStock.data?.available ?? 'Consultando...'} {selectedProduct.saleUnit}
           </strong>
           <span>Precio base de referencia</span>
           <strong>{formatMoney(selectedProduct.basePrice)}</strong>
@@ -145,7 +192,7 @@ export function OrderLineForm({
           className="button button-primary"
           disabled={
             mutation.isPending ||
-            (!line && (isProductsLoading || Boolean(productsError) || !availableProducts.length))
+            (!line && (isProductsLoading || Boolean(productsError) || !selectedProduct))
           }
           type="submit"
         >

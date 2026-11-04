@@ -35,6 +35,11 @@ export interface CurrentUserDto {
   name: string;
 }
 
+export interface PaginationRequest {
+  page?: number;
+  pageSize?: number;
+}
+
 export interface PagedResponseDto<T> {
   items: T[];
   page: number;

@@ -13,3 +13,10 @@ export const useUsers = (filters: UserListFilters = {}, enabled = true) =>
     queryFn: () => usersService.getPaged(filters),
     enabled,
   });
+
+export const useUserCatalog = (enabled: boolean) =>
+  useQuery<UserDto[], ProblemDetails>({
+    queryKey: ['users', 'catalog'],
+    queryFn: usersService.getCatalog,
+    enabled,
+  });

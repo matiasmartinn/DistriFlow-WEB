@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import type { ProblemDetails } from 'app/api';
 import type {
+  PaginationRequest,
   PagedResponseDto,
   ProductWithStockDto,
   StockDto,
@@ -16,13 +17,21 @@ import type {
 } from '../services/stock.service';
 
 export const stockQueryKey = ['stock', 'products'] as const;
+
 export const stockMovementsQueryKey = (filters: StockMovementFilters) =>
   ['stock', 'movements', filters] as const;
 
-export const useStock = () =>
+export const useProductStock = (productId: string | undefined) =>
+  useQuery<StockDto, ProblemDetails>({
+    queryKey: ['stock', 'product', productId],
+    queryFn: () => stockService.getByProduct(productId!),
+    enabled: Boolean(productId),
+  });
+
+export const useStock = (pagination: PaginationRequest = {}) =>
   useQuery<PagedResponseDto<ProductWithStockDto>, ProblemDetails>({
-    queryKey: stockQueryKey,
-    queryFn: stockService.getAll,
+    queryKey: [...stockQueryKey, pagination],
+    queryFn: () => stockService.getAll(pagination),
   });
 
 export const useStockMovements = (filters: StockMovementFilters, enabled: boolean) =>

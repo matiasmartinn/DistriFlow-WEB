@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { Pagination } from 'shared/components/pagination';
 import { DataTable } from 'shared/components/data-table';
 import type { DataTableColumn } from 'shared/components/data-table';
 import { Modal } from 'shared/components/modal';
@@ -32,7 +33,9 @@ const referenceTypeLabel: Record<string, string> = {
 
 export function StockPageContainer() {
   const isAdministrator = useAuthStore((state) => state.user?.role === 'Administrator');
-  const stock = useStock();
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const stock = useStock({ page, pageSize });
   const [selectedProduct, setSelectedProduct] = useState<ProductWithStockDto | null>(null);
   const [movementFilters, setMovementFilters] = useState<StockMovementFilters>({});
   const movements = useStockMovements(movementFilters, isAdministrator);
@@ -119,6 +122,9 @@ export function StockPageContainer() {
         >
           <DataTable columns={stockColumns} data={stock.data?.items ?? []} getRowKey={(item) => item.id} />
         </QueryState>
+        <Pagination page={page} pageSize={pageSize} totalCount={stock.data?.totalCount}
+          totalPages={stock.data?.totalPages} isLoading={stock.isFetching}
+          onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} />
       </PageCard>
       {isAdministrator ? (
         <PageCard

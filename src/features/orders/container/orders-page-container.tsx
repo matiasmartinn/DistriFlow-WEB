@@ -2,10 +2,11 @@ import { useState } from 'react';
 
 import { getProblemMessage } from 'app/api';
 import { useCustomers } from 'features/customers/hooks';
-import { useProducts } from 'features/products/hooks';
-import { useUsers } from 'features/users/hooks';
+import { useProductCatalog, useProducts } from 'features/products/hooks';
+import { useUserCatalog } from 'features/users/hooks';
 import { DataTable } from 'shared/components/data-table';
 import type { DataTableColumn } from 'shared/components/data-table';
+import { Pagination } from 'shared/components/pagination';
 import { Modal } from 'shared/components/modal';
 import { QueryState } from 'shared/components/query-state';
 import { StatusBadge } from 'shared/components/status-badge';
@@ -50,6 +51,8 @@ export function OrdersPageContainer() {
   const currentUserRole = useAuthStore((state) => state.user?.role);
   const isAdministrator = currentUserRole === 'Administrator';
   const canManageOrders = isAdministrator || currentUserRole === 'SalesRep';
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const [filters, setFilters] = useState<OrderListFilters>({});
   const [isStartOpen, setIsStartOpen] = useState(false);
   const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
@@ -59,10 +62,14 @@ export function OrdersPageContainer() {
   const [confirmTarget, setConfirmTarget] = useState<OrderActionTarget | null>(null);
   const [cancelTarget, setCancelTarget] = useState<OrderActionTarget | null>(null);
 
-  const orders = useOrders(filters);
+  const orders = useOrders({ ...filters, page, pageSize });
   const customers = useCustomers();
-  const users = useUsers({}, isAdministrator);
-  const products = useProducts({ status: 'Active' });
+  const users = useUserCatalog(isAdministrator);
+  const [productSearch, setProductSearch] = useState('');
+  const [productPage, setProductPage] = useState(1);
+  const [productPageSize, setProductPageSize] = useState(20);
+  const products = useProducts({ status: 'Active', searchText: productSearch, page: productPage, pageSize: productPageSize });
+  const catalog = useProductCatalog(Boolean(selectedOrderId));
   const selectedOrder = useOrder(selectedOrderId);
   const removeOrderLine = useRemoveOrderLine();
   const confirmOrder = useConfirmOrder();
@@ -81,6 +88,8 @@ export function OrdersPageContainer() {
   };
 
   const openAddLine = () => {
+    setProductSearch('');
+    setProductPage(1);
     setEditingLine(null);
     setIsLineFormOpen(true);
   };
@@ -228,9 +237,9 @@ export function OrdersPageContainer() {
           isAdministrator={isAdministrator}
           isCustomersDisabled={customers.isLoading || Boolean(customers.error)}
           isUsersDisabled={users.isLoading || Boolean(users.error)}
-          users={users.data?.items ?? []}
-          onChange={setFilters}
-          onClear={() => setFilters({})}
+          users={users.data ?? []}
+          onChange={(next) => { setFilters(next); setPage(1); }}
+          onClear={() => { setFilters({}); setPage(1); }}
         />
         <QueryState
           error={orders.error}
@@ -241,6 +250,9 @@ export function OrdersPageContainer() {
         >
           <DataTable columns={columns} data={orders.data?.items ?? []} getRowKey={(item) => item.id} />
         </QueryState>
+        <Pagination page={page} pageSize={pageSize} totalCount={orders.data?.totalCount}
+          totalPages={orders.data?.totalPages} isLoading={orders.isFetching}
+          onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} />
       </PageCard>
       {selectedOrderId ? (
         <PageCard
@@ -267,10 +279,11 @@ export function OrdersPageContainer() {
           >
             {selectedOrder.data ? (
               <OrderDetail
+                key={selectedOrder.data.id}
                 order={selectedOrder.data}
-                products={products.data?.items ?? []}
-                productsError={products.error}
-                isProductsLoading={products.isLoading}
+                products={catalog.data ?? []}
+                productsError={catalog.error}
+                isProductsLoading={catalog.isLoading}
                 canManage={canManageOrders}
                 onAddLine={openAddLine}
                 onCancelOrder={() => openCancel(selectedOrder.data!)}
@@ -307,7 +320,15 @@ export function OrdersPageContainer() {
             order={selectedOrder.data}
             products={products.data?.items ?? []}
             productsError={products.error}
-            isProductsLoading={products.isLoading}
+            isProductsLoading={products.isFetching}
+            productSearch={productSearch}
+            productPage={productPage}
+            productPageSize={productPageSize}
+            productTotalCount={products.data?.totalCount}
+            productTotalPages={products.data?.totalPages}
+            onProductSearch={(search) => { setProductSearch(search); setProductPage(1); }}
+            onProductPageChange={setProductPage}
+            onProductPageSizeChange={(size) => { setProductPageSize(size); setProductPage(1); }}
             line={editingLine ?? undefined}
             onCancel={closeLineForm}
             onSuccess={closeLineForm}

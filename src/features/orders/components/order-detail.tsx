@@ -5,12 +5,12 @@ import type { DataTableColumn } from 'shared/components/data-table';
 import { EmptyState } from 'shared/components/empty-state';
 import { LoadingState } from 'shared/components/loading-state';
 import { StatusBadge } from 'shared/components/status-badge';
-import type { OrderDetailDto, OrderLineDto, ProductWithStockDto } from 'shared/models/api-models';
+import type { OrderDetailDto, OrderLineDto, ProductDto } from 'shared/models/api-models';
 import { formatDate, formatMoney } from 'shared/utils/formatters';
 
 interface OrderDetailProps {
   order: OrderDetailDto;
-  products: ProductWithStockDto[];
+  products: ProductDto[];
   productsError: ProblemDetails | null;
   isProductsLoading: boolean;
   canManage: boolean;
@@ -41,9 +41,6 @@ export function OrderDetail({
   const isDraft = order.status === 'Draft';
   const canEditDraft = canManage && isDraft;
   const productById = new Map(products.map((product) => [product.id, product]));
-  const hasAvailableProducts = products.some(
-    (product) => !order.lines.some((line) => line.productId === product.id),
-  );
 
   const columns: DataTableColumn<OrderLineDto>[] = [
     {
@@ -54,7 +51,7 @@ export function OrderDetail({
         return (
           <span className="stacked-cell">
             <strong>{line.productDescription}</strong>
-            <small>{product?.sku || 'Sin código'}</small>
+            <small>{product ? product.sku || 'Sin código' : '—'}</small>
           </span>
         );
       },
@@ -139,7 +136,6 @@ export function OrderDetail({
             <>
               <button
                 className="button button-primary"
-                disabled={isProductsLoading || Boolean(productsError) || !hasAvailableProducts}
                 type="button"
                 onClick={onAddLine}
               >

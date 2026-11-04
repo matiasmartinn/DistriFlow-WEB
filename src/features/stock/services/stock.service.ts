@@ -1,6 +1,7 @@
 import { apiClient } from 'app/api';
 import { idempotentRequest } from 'app/api/idempotency';
 import type {
+  PaginationRequest,
   PagedResponseDto,
   ProductWithStockDto,
   StockDto,
@@ -32,10 +33,13 @@ const asDateBoundary = (value: string | undefined, endOfDay = false) =>
     : undefined;
 
 export const stockService = {
-  getAll: () =>
+  getByProduct: (productId: string) => apiClient
+    .get<StockDto>(`/Stocks/by-product/${productId}`)
+    .then((response) => response.data),
+  getAll: ({ page = 1, pageSize = 20 }: PaginationRequest = {}) =>
     apiClient
       .get<PagedResponseDto<ProductWithStockDto>>('/Products/with-stock', {
-        params: { page: 1, pageSize: 100 },
+        params: { page, pageSize },
       })
       .then((response) => response.data),
   increase: (productId: string, request: IncreaseStockRequestDto) =>

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { getProblemMessage } from 'app/api';
 import { DataTable } from 'shared/components/data-table';
 import type { DataTableColumn } from 'shared/components/data-table';
+import { Pagination } from 'shared/components/pagination';
 import { Modal } from 'shared/components/modal';
 import { QueryState } from 'shared/components/query-state';
 import { StatusBadge } from 'shared/components/status-badge';
@@ -14,6 +15,8 @@ import { useDeactivateUser, useReactivateUser, useUsers } from '../hooks';
 import type { UserListFilters } from '../services';
 
 export function UsersPageContainer() {
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const [searchText, setSearchText] = useState('');
   const [role, setRole] = useState<UserListFilters['role']>('');
   const [status, setStatus] = useState<UserListFilters['status']>('');
@@ -22,7 +25,7 @@ export function UsersPageContainer() {
   const [deactivateTarget, setDeactivateTarget] = useState<UserDto | null>(null);
   const [deactivationReason, setDeactivationReason] = useState('');
   const [reactivateTarget, setReactivateTarget] = useState<UserDto | null>(null);
-  const users = useUsers({ searchText, role, status });
+  const users = useUsers({ searchText, role, status, page, pageSize });
   const deactivateUser = useDeactivateUser();
   const reactivateUser = useReactivateUser();
 
@@ -70,6 +73,7 @@ export function UsersPageContainer() {
   };
 
   const clearFilters = () => {
+    setPage(1);
     setSearchText('');
     setRole('');
     setStatus('');
@@ -125,12 +129,12 @@ export function UsersPageContainer() {
               className="search-input"
               placeholder="Buscar por nombre o email"
               value={searchText}
-              onChange={(event) => setSearchText(event.target.value)}
+              onChange={(event) => { setSearchText(event.target.value); setPage(1); }}
             />
             <select
               className="compact-select"
               value={role}
-              onChange={(event) => setRole(event.target.value as UserListFilters['role'])}
+              onChange={(event) => { setRole(event.target.value as UserListFilters['role']); setPage(1); }}
             >
               <option value="">Todos los roles</option>
               <option value="Administrator">Administradores</option>
@@ -139,7 +143,7 @@ export function UsersPageContainer() {
             <select
               className="compact-select"
               value={status}
-              onChange={(event) => setStatus(event.target.value as UserListFilters['status'])}
+              onChange={(event) => { setStatus(event.target.value as UserListFilters['status']); setPage(1); }}
             >
               <option value="">Todos los estados</option>
               <option value="Active">Activos</option>
@@ -163,6 +167,9 @@ export function UsersPageContainer() {
         >
           <DataTable columns={columns} data={users.data?.items ?? []} getRowKey={(item) => item.id} />
         </QueryState>
+        <Pagination page={page} pageSize={pageSize} totalCount={users.data?.totalCount}
+          totalPages={users.data?.totalPages} isLoading={users.isFetching}
+          onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} />
       </PageCard>
       {isCreateOpen ? (
         <Modal

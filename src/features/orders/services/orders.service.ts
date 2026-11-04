@@ -5,10 +5,11 @@ import type {
   OrderDto,
   OrderListItemDto,
   OrderStatus,
+  PaginationRequest,
   PagedResponseDto,
 } from 'shared/models/api-models';
 
-export interface OrderListFilters {
+export interface OrderListFilters extends PaginationRequest {
   status?: '' | OrderStatus;
   customerId?: string;
   salesRepId?: string;
@@ -47,6 +48,8 @@ const asDateBoundary = (value: string | undefined, endOfDay = false) =>
 
 export const ordersService = {
   getPaged: ({
+    page = 1,
+    pageSize = 20,
     status = '',
     customerId = '',
     salesRepId = '',
@@ -56,8 +59,8 @@ export const ordersService = {
     apiClient
       .get<PagedResponseDto<OrderListItemDto>>('/Orders', {
         params: {
-          page: 1,
-          pageSize: 100,
+          page,
+          pageSize,
           status: status || undefined,
           customerId: customerId || undefined,
           salesRepId: salesRepId || undefined,

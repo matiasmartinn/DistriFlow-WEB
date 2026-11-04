@@ -957,3 +957,7 @@ p {
     padding: 22px;
   }
 }
+
+.pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; }
+.pagination > span { margin-right: auto; }
+.pagination select { padding: 6px; }

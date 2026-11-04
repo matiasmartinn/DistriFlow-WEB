@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { getProblemMessage } from 'app/api';
 import { DataTable } from 'shared/components/data-table';
 import type { DataTableColumn } from 'shared/components/data-table';
+import { Pagination } from 'shared/components/pagination';
 import { Modal } from 'shared/components/modal';
 import { QueryState } from 'shared/components/query-state';
 import { StatusBadge } from 'shared/components/status-badge';
@@ -17,12 +18,14 @@ import type { ProductListFilters } from '../services';
 
 export function ProductsPageContainer() {
   const isAdministrator = useAuthStore((state) => state.user?.role === 'Administrator');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
   const [searchText, setSearchText] = useState('');
   const [status, setStatus] = useState<ProductListFilters['status']>('');
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<ProductWithStockDto | null>(null);
   const [statusProduct, setStatusProduct] = useState<ProductWithStockDto | null>(null);
-  const products = useProducts({ searchText, status });
+  const products = useProducts({ searchText, status, page, pageSize });
   const changeStatus = useChangeProductStatus();
 
   const openCreate = () => {
@@ -111,14 +114,14 @@ export function ProductsPageContainer() {
               className="search-input"
               placeholder="Buscar por nombre o SKU"
               value={searchText}
-              onChange={(event) => setSearchText(event.target.value)}
+              onChange={(event) => { setSearchText(event.target.value); setPage(1); }}
             />
             {isAdministrator ? (
               <>
                 <select
                   className="compact-select"
                   value={status}
-                  onChange={(event) => setStatus(event.target.value as ProductListFilters['status'])}
+                  onChange={(event) => { setStatus(event.target.value as ProductListFilters['status']); setPage(1); }}
                 >
                   <option value="">Todos los estados</option>
                   <option value="Active">Activos</option>
@@ -141,6 +144,9 @@ export function ProductsPageContainer() {
         >
           <DataTable columns={columns} data={products.data?.items ?? []} getRowKey={(item) => item.id} />
         </QueryState>
+        <Pagination page={page} pageSize={pageSize} totalCount={products.data?.totalCount}
+          totalPages={products.data?.totalPages} isLoading={products.isFetching}
+          onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} />
       </PageCard>
       {isFormOpen ? (
         <Modal
