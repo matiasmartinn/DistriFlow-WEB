@@ -8,10 +8,10 @@ export default defineConfig({
   resolve: {
     dedupe: ['react', 'react-dom'],
     alias: {
-      app: path.resolve(__dirname, 'src/app'),
-      features: path.resolve(__dirname, 'src/features'),
-      shared: path.resolve(__dirname, 'src/shared'),
-      store: path.resolve(__dirname, 'src/store'),
+      app: path.resolve(import.meta.dirname, 'src/app'),
+      features: path.resolve(import.meta.dirname, 'src/features'),
+      shared: path.resolve(import.meta.dirname, 'src/shared'),
+      store: path.resolve(import.meta.dirname, 'src/store'),
     },
   },
 });
