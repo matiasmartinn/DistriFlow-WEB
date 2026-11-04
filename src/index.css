@@ -808,18 +808,14 @@ p {
   text-transform: uppercase;
 }
 
-.modal-backdrop {
-  position: fixed;
-  z-index: 50;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  padding: 24px;
+.modal::backdrop {
   background: rgb(15 23 42 / 56%);
 }
 
 .modal {
-  width: min(560px, 100%);
+  width: min(560px, calc(100% - 24px));
+  margin: auto;
+  border: 0;
   max-height: calc(100vh - 48px);
   overflow-y: auto;
   border-radius: 14px;
@@ -873,8 +869,7 @@ p {
   .sidebar-brand span:last-child,
   .nav-item span:last-child,
   .sidebar-footer span,
-  .sidebar-footer strong,
-  .button-sidebar {
+  .sidebar-footer strong {
     display: none;
   }
 
@@ -882,6 +877,11 @@ p {
   .nav-item {
     justify-content: center;
     padding-inline: 0;
+  }
+
+  .button-sidebar {
+    padding: 8px 2px;
+    font-size: 12px;
   }
 
   .content-area {
