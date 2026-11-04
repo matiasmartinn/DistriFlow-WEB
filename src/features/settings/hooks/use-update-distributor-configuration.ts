@@ -16,6 +16,7 @@ export const useUpdateDistributorConfiguration = () =>
   >({
     mutationFn: settingsService.updateDistributorConfiguration,
     onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['orders'] });
       void queryClient.invalidateQueries({
         queryKey: settingsQueryKeys.distributorConfiguration(),
       });

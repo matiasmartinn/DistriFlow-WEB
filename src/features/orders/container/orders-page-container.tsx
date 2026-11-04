@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 
 import { getProblemMessage } from 'app/api';
 import { useCustomers } from 'features/customers/hooks';
@@ -53,9 +54,44 @@ export function OrdersPageContainer() {
   const canManageOrders = isAdministrator || currentUserRole === 'SalesRep';
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
-  const [filters, setFilters] = useState<OrderListFilters>({});
-  const [isStartOpen, setIsStartOpen] = useState(false);
-  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const statusParam = searchParams.get('status');
+  const filters: OrderListFilters = {
+    status: statusParam === 'Draft' || statusParam === 'Confirmed' || statusParam === 'Cancelled' ? statusParam : '',
+    customerId: searchParams.get('customerId') ?? '',
+    salesRepId: isAdministrator ? searchParams.get('salesRepId') ?? '' : '',
+    dateFrom: searchParams.get('dateFrom') ?? '',
+    dateTo: searchParams.get('dateTo') ?? '',
+    dateField: searchParams.get('dateField') === 'Confirmed' ? 'Confirmed' : 'Created',
+  };
+  const setFilters = (next: OrderListFilters) => setSearchParams((previous) => {
+    const updated = new URLSearchParams(previous);
+    for (const key of ['status', 'customerId', 'salesRepId', 'dateFrom', 'dateTo', 'dateField'] as const) {
+      const value = next[key];
+      if (value) updated.set(key, value);
+      else updated.delete(key);
+    }
+    return updated;
+  });
+  const isStartOpen = searchParams.get('new') === '1';
+  const selectedOrderId = searchParams.get('orderId');
+  const detailRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (selectedOrderId) detailRef.current?.scrollIntoView({ block: 'start' });
+  }, [selectedOrderId]);
+  const setIsStartOpen = (open: boolean) => setSearchParams((previous) => {
+    const updated = new URLSearchParams(previous);
+    if (open) updated.set('new', '1');
+    else updated.delete('new');
+    return updated;
+  });
+  const setSelectedOrderId = (id: string | null) => setSearchParams((previous) => {
+    const updated = new URLSearchParams(previous);
+    if (id) updated.set('orderId', id);
+    else updated.delete('orderId');
+    updated.delete('new');
+    return updated;
+  });
   const [isLineFormOpen, setIsLineFormOpen] = useState(false);
   const [editingLine, setEditingLine] = useState<OrderLineDto | null>(null);
   const [removeLineVersion, setRemoveLineVersion] = useState<number | null>(null);
@@ -84,7 +120,6 @@ export function OrdersPageContainer() {
   };
 
   const handleStartSuccess = (order: OrderDto) => {
-    setIsStartOpen(false);
     setSelectedOrderId(order.id);
   };
 
@@ -258,6 +293,7 @@ export function OrdersPageContainer() {
           onPageChange={setPage} onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} />
       </PageCard>
       {selectedOrderId ? (
+        <section ref={detailRef} aria-label="Detalle del pedido">
         <PageCard
           title={
             selectedOrder.data
@@ -297,6 +333,7 @@ export function OrdersPageContainer() {
             ) : null}
           </QueryState>
         </PageCard>
+        </section>
       ) : null}
       {isStartOpen ? (
         <Modal

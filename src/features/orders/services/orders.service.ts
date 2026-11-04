@@ -15,6 +15,7 @@ export interface OrderListFilters extends PaginationRequest {
   salesRepId?: string;
   dateFrom?: string;
   dateTo?: string;
+  dateField?: 'Created' | 'Confirmed';
 }
 
 export interface StartOrderRequestDto {
@@ -41,11 +42,6 @@ export interface CancelOrderRequestDto {
   rowVersion: number;
 }
 
-const asDateBoundary = (value: string | undefined, endOfDay = false) =>
-  value
-    ? new Date(`${value}T${endOfDay ? '23:59:59.999' : '00:00:00.000'}`).toISOString()
-    : undefined;
-
 export const ordersService = {
   getPaged: ({
     page = 1,
@@ -55,6 +51,7 @@ export const ordersService = {
     salesRepId = '',
     dateFrom = '',
     dateTo = '',
+    dateField = 'Created',
   }: OrderListFilters = {}) =>
     apiClient
       .get<PagedResponseDto<OrderListItemDto>>('/Orders', {
@@ -64,8 +61,9 @@ export const ordersService = {
           status: status || undefined,
           customerId: customerId || undefined,
           salesRepId: salesRepId || undefined,
-          dateFrom: asDateBoundary(dateFrom),
-          dateTo: asDateBoundary(dateTo, true),
+          localDateFrom: dateFrom || undefined,
+          localDateTo: dateTo || undefined,
+          dateField,
         },
       })
       .then((response) => response.data),

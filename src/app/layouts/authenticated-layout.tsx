@@ -68,7 +68,7 @@ export function AuthenticatedLayout() {
                 to={item.path}
               >
                 <span className="nav-icon">{item.short}</span>
-                <span>{item.label}</span>
+                <span>{item.path === PATHS.app.orders && user?.role === 'SalesRep' ? 'Mis pedidos' : item.label}</span>
               </NavLink>
             ))}
         </nav>

@@ -141,6 +141,16 @@ export interface OrderLineDto {
   subtotal: number;
 }
 
+export interface OrderDashboardDto {
+  today: string;
+  timeZone: string;
+  nextDayStartsAtUtc: string;
+  createdToday: number;
+  draftCount: number;
+  confirmedToday: number;
+  recentOrders: OrderListItemDto[];
+}
+
 export interface OrderDto {
   id: string;
   orderNumber: string;

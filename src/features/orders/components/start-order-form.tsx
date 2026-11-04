@@ -61,7 +61,8 @@ export function StartOrderForm({
         ) : null}
       </label>
       <p className="modal-note">
-        El pedido se crea como borrador. Después podrás agregar productos y continuar editándolo.
+        El pedido se crea como borrador y queda asociado a tu usuario como responsable.
+        Después podrás agregar productos y continuar editándolo.
       </p>
       {customersError ? <div className="form-error">{getProblemMessage(customersError)}</div> : null}
       {startOrder.error ? (

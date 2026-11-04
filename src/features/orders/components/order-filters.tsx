@@ -73,6 +73,15 @@ export function OrderFilters({
           ))}
         </select>
       ) : null}
+      <select
+        aria-label="Tipo de fecha"
+        className="compact-select"
+        value={filters.dateField ?? 'Created'}
+        onChange={(event) => updateFilter('dateField', event.target.value as OrderListFilters['dateField'])}
+      >
+        <option value="Created">Fecha de creación</option>
+        <option value="Confirmed">Fecha de confirmación</option>
+      </select>
       <label className="compact-date-field">
         <span>Desde</span>
         <input

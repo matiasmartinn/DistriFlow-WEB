@@ -13,6 +13,7 @@ export function subscribeOrderUpdates(connection: HubConnection, queryClient: Qu
     timer ??= setTimeout(() => {
       timer = undefined;
       void queryClient.invalidateQueries({ queryKey: ['orders', 'list'] });
+      void queryClient.invalidateQueries({ queryKey: ['orders', 'dashboard'] });
       for (const id of pendingIds) {
         void queryClient.invalidateQueries({ queryKey: ordersQueryKeys.detail(id) });
       }
