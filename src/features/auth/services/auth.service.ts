@@ -27,6 +27,8 @@ export const authService = {
   login: (request: LoginRequestDto) =>
     apiClient.post<LoginResponseDto>('/Auth/login', request).then((response) => response.data),
   getCurrent: () => apiClient.get<CurrentUserDto>('/Auth/me').then((response) => response.data),
+  updateCurrentName: (request: { name: string }) =>
+    apiClient.put<CurrentUserDto>('/Auth/me/name', request).then((response) => response.data),
   registerDistributor: (request: RegisterDistributorRequestDto) =>
     apiClient
       .post<RegisterDistributorResponseDto>('/Distributors', request)

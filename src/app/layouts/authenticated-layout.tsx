@@ -1,10 +1,12 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 
 import { queryClient } from 'app/api';
 import { RealtimeProvider } from 'app/realtime/realtime-provider';
 import { PATHS } from 'app/router/paths';
 import { useCurrentUser } from 'features/auth/hooks/use-current-user';
+import { ProfileForm } from 'features/auth/components/profile-form';
+import { Modal } from 'shared/components/modal';
 import { useAuthStore } from 'store/auth-store';
 
 const navigation = [
@@ -29,6 +31,7 @@ const roleLabel = {
 };
 
 export function AuthenticatedLayout() {
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
   const navigate = useNavigate();
   const storedUser = useAuthStore((state) => state.user);
   const setUser = useAuthStore((state) => state.setUser);
@@ -84,6 +87,9 @@ export function AuthenticatedLayout() {
             <strong>{user?.distributorName || 'Cargando sesión...'}</strong>
           </div>
           <div className="topbar-user">
+            <button className="button button-secondary button-small" type="button" onClick={() => setIsProfileOpen(true)}>
+              Mi perfil
+            </button>
             <span className="avatar">{user?.name?.slice(0, 2).toUpperCase() || 'DF'}</span>
             <div>
               <strong>{user?.name || user?.email || 'Usuario'}</strong>
@@ -91,6 +97,11 @@ export function AuthenticatedLayout() {
             </div>
           </div>
         </header>
+        {isProfileOpen ? (
+          <Modal title="Mi perfil" description="Actualizá el nombre que se muestra en el sistema." onClose={() => setIsProfileOpen(false)}>
+            <ProfileForm onClose={() => setIsProfileOpen(false)} />
+          </Modal>
+        ) : null}
         <div className="content-area">
           <RealtimeProvider><Outlet /></RealtimeProvider>
         </div>
