@@ -11,12 +11,6 @@ export type PriceListStatus = 'Draft' | 'Active' | 'Inactive';
 export type StockPolicy = 'RequireAvailableStock' | 'AllowNegativeStock';
 export type PriceFallbackPolicy = 'UseLastValidPrice' | 'RejectOrder';
 export type PriceOrigin = 'PriceList' | 'LastValidPrice';
-export type StockMovementType =
-  | 'Entry'
-  | 'Exit'
-  | 'AdjustmentIncrease'
-  | 'AdjustmentDecrease'
-  | 'OrderCancellationReversal';
 
 export interface LoginResponseDto {
   accessToken: string;
@@ -195,20 +189,6 @@ export interface DistributorConfigurationDto {
   updatedAtUtc: string | null;
 }
 
-export interface StockMovementDto {
-  id: string;
-  productId: string;
-  type: StockMovementType;
-  quantity: number;
-  previousQuantity: number;
-  resultingQuantity: number;
-  saleUnit: string;
-  referenceType: string;
-  referenceId: string | null;
-  reason: string | null;
-  createdAtUtc: string;
-  createdByUserId: string;
-}
 
 export interface RegisterDistributorResponseDto {
   distributor: {

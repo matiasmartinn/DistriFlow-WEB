@@ -73,8 +73,8 @@ export function StockManagementForm({
   return (
     <form className="form-stack" onSubmit={onSubmit}>
       <p className="modal-note">
-        Stock actual: <strong>{product.available} {product.saleUnit}</strong>. Los ajustes usan
-        la versión de stock actual para evitar sobrescribir cambios concurrentes.
+        Stock actual: <strong>{product.available} {product.saleUnit}</strong>.
+        Revisá la cantidad antes de guardar el ajuste.
       </p>
       <label className="field">
         <span>Operación</span>

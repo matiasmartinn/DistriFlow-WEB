@@ -9,6 +9,7 @@ const statusLabels: Record<string, string> = {
   Administrator: 'Administrador',
   SalesRep: 'Preventista',
   EmptyStock: 'Sin stock',
+  NegativeStock: 'Stock negativo',
   Available: 'Disponible',
 };
 

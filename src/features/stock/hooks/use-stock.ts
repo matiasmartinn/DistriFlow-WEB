@@ -6,20 +6,15 @@ import type {
   PagedResponseDto,
   ProductWithStockDto,
   StockDto,
-  StockMovementDto,
 } from 'shared/models/api-models';
 
 import { stockService } from '../services/stock.service';
 import type {
   AdjustStockRequestDto,
   IncreaseStockRequestDto,
-  StockMovementFilters,
 } from '../services/stock.service';
 
 export const stockQueryKey = ['stock', 'products'] as const;
-
-export const stockMovementsQueryKey = (filters: StockMovementFilters) =>
-  ['stock', 'movements', filters] as const;
 
 export const useProductStock = (productId: string | undefined) =>
   useQuery<StockDto, ProblemDetails>({
@@ -32,13 +27,6 @@ export const useStock = (pagination: PaginationRequest = {}) =>
   useQuery<PagedResponseDto<ProductWithStockDto>, ProblemDetails>({
     queryKey: [...stockQueryKey, pagination],
     queryFn: () => stockService.getAll(pagination),
-  });
-
-export const useStockMovements = (filters: StockMovementFilters, enabled: boolean) =>
-  useQuery<PagedResponseDto<StockMovementDto>, ProblemDetails>({
-    queryKey: stockMovementsQueryKey(filters),
-    queryFn: () => stockService.getMovements(filters),
-    enabled,
   });
 
 type StockMutation =
@@ -68,7 +56,6 @@ export const useManageStock = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: stockQueryKey });
-      queryClient.invalidateQueries({ queryKey: ['stock', 'movements'] });
       queryClient.invalidateQueries({ queryKey: ['products'] });
     },
   });

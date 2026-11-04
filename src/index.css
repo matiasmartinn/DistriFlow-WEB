@@ -387,6 +387,7 @@ p {
 .status-discontinued,
 .status-cancelled,
 .status-canceled,
+.status-negativestock,
 .status-emptystock {
   color: #b91c1c;
   background: #fee2e2;
