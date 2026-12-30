@@ -66,15 +66,16 @@ Prioridad de decisión:
 
 1. Backend real: controllers, DTOs, requests/responses, auth, roles.
 2. Documentación de dominio/API.
-3. Esta guía visual.
-4. Wireframes exportados desde Visily.
+3. [Guía de desarrollo frontend](../agents/frontend-development-guide.md).
+4. Esta guía visual.
+5. Wireframes exportados desde Visily.
 
 Reglas:
 
 - No modificar `DistriFlow-API` desde tareas frontend.
 - No enviar `DistributorId` en requests tenant-owned si el backend no lo pide.
 - El frontend puede guardar `distributorId` solo como contexto de sesión/UI.
-- Si el backend pide `DistributorId` en login, mostrarlo como campo “Distribuidora” o “Código de distribuidora” y respetar el contrato real.
+- El login usa email y contraseña. El contexto de la distribuidora se obtiene de la sesión.
 - No inventar endpoints.
 - No mostrar acciones que el rol no pueda ejecutar.
 
@@ -92,7 +93,8 @@ Puede acceder a:
 - Clientes;
 - Listas de precios;
 - Pedidos;
-- Usuarios.
+- Usuarios;
+- Configuración (`/configuracion`).
 
 Puede ejecutar operaciones administrativas:
 
@@ -117,7 +119,8 @@ Puede acceder a:
 No debe ver en sidebar o debe quedar bloqueado por guard:
 
 - Usuarios;
-- Listas de precios, si el backend las restringe a Administrator.
+- Listas de precios;
+- Configuración.
 
 No puede ejecutar:
 
@@ -130,7 +133,8 @@ No puede ejecutar:
 ### Regla actual confirmada
 
 - `Listas de precios`: solo Administrator.
-- `Usuarios`: solo Administrator.
+- `Usuarios` y `Configuración`: solo Administrator.
+- `Mi perfil`: ambos roles pueden cambiar su propio nombre.
 - `Stock`: visible para Administrator y SalesRep; mutaciones solo Administrator.
 
 ---
@@ -194,7 +198,7 @@ Usar:
 - `Sin stock` cuando available = 0.
 - `Disponible` cuando available > 0.
 
-No usar `Stock bajo` como estado funcional si el backend no entrega mínimo/umbral. Si se usa de forma mockeada en dashboard, debe quedar claramente como dato visual no integrado.
+No mostrar `Stock bajo` sin un umbral definido por el backend.
 
 ---
 
@@ -225,9 +229,10 @@ Clientes
 Listas de precios   [Administrator]
 Pedidos
 Usuarios            [Administrator]
+Configuración       [Administrator]
 ```
 
-Para SalesRep, ocultar o bloquear `Listas de precios` y `Usuarios` según guards actuales.
+Para SalesRep, ocultar los tres módulos administrativos y proteger sus rutas.
 
 ---
 
@@ -240,7 +245,6 @@ Acceso: público.
 
 Campos:
 
-- Distribuidora / Código / Id de distribuidora según contrato real del backend.
 - Email.
 - Contraseña.
 
@@ -257,7 +261,6 @@ No implementar:
 
 Notas:
 
-- Si el backend requiere `DistributorId` como GUID en login, usar ese contrato aunque el label visual sea más amigable.
 - El login debe guardar token y datos mínimos de sesión según respuesta real del backend.
 
 ### 7.2 Onboarding
@@ -283,9 +286,8 @@ Campos visibles, adaptados al backend real:
 #### Paso 1 — Distribuidora
 
 - Nombre de distribuidora.
-- Teléfono, si el backend lo soporta.
-- Dirección, si el backend lo soporta.
-- CUIT/RUT opcional solo si el backend lo soporta; si no, no mostrar.
+- Email.
+- Teléfono.
 
 #### Paso 2 — Administrador
 
@@ -293,7 +295,6 @@ Campos visibles, adaptados al backend real:
 - Email.
 - Contraseña.
 - Confirmar contraseña, validación frontend.
-- Teléfono solo si el backend lo soporta.
 
 #### Paso 3 — Confirmación
 
@@ -360,7 +361,7 @@ No mostrar:
 ## 9. Productos
 
 Ruta: `/productos`  
-Roles: Administrator y SalesRep según backend; mutaciones solo Administrator si aplica.
+Roles: Administrator y SalesRep. Solo Administrator puede modificar productos.
 
 Visual basado en wireframe con sidebar oscura.
 
@@ -389,7 +390,7 @@ Administrator:
 
 - crear producto;
 - editar producto;
-- discontinuar/reactivar si backend lo soporta.
+- discontinuar o reactivar.
 
 SalesRep:
 
@@ -436,7 +437,7 @@ Columnas recomendadas:
 - SKU/código si disponible.
 - Stock disponible.
 - Unidad de venta si viene de producto.
-- Estado visual: `Disponible` / `Sin stock`.
+- Estado visual: `Disponible` / `Sin stock` / `Stock negativo`.
 - Acciones.
 
 No mostrar:
@@ -467,7 +468,7 @@ Campos:
 
 - Tipo de operación: `Ingreso` / `Ajuste`.
 - Cantidad.
-- Motivo / observación si backend lo soporta.
+- Motivo opcional para ingresos y obligatorio para ajustes. El ajuste indica la cantidad real final.
 - Resumen: stock actual → movimiento → stock final.
 
 No incluir:
@@ -508,9 +509,8 @@ No mostrar:
 
 ### Acciones
 
-- Nuevo cliente.
-- Editar.
-- Ver detalle.
+- Ambos roles pueden crear clientes, consultar el listado y editar el contacto.
+- Solo Administrator puede cambiar datos comerciales, asignar o quitar listas y desactivar o reactivar clientes.
 - Nuevo pedido desde cliente si el flujo está implementado.
 
 ### Panel lateral — Nuevo / Editar cliente
@@ -543,8 +543,9 @@ Rol: Administrator.
 Columnas recomendadas:
 
 - Nombre.
-- Cantidad de productos si backend lo devuelve.
-- Estado si backend lo devuelve.
+- Versión y vigencia.
+- Cantidad de productos.
+- Estado.
 - Acciones.
 
 No mostrar:
@@ -567,7 +568,7 @@ Debe permitir, si el backend lo soporta:
 
 Regla visual:
 
-- Si un producto no tiene precio especial, mostrar fallback conceptual: `Usa precio base`, solo si esa regla existe en backend/dominio.
+- Al agregar una línea sin precio efectivo, `UseLastValidPrice` usa el precio base actual y `RejectOrder` impide agregarla. El backend determina el precio y la confirmación conserva el valor guardado en la línea.
 
 ---
 
@@ -588,21 +589,21 @@ Usar exclusivamente:
 
 Columnas recomendadas:
 
-- ID de pedido.
+- Número de pedido.
 - Cliente.
 - Total.
 - Fecha.
-- Responsable / SalesRep si backend lo devuelve.
+- Responsable.
+- Cantidad de líneas.
 - Estado.
 - Acciones.
 
 Filtros:
 
-- búsqueda;
 - estado;
-- fecha desde/hasta;
+- fecha desde/hasta por creación o confirmación;
 - cliente;
-- preventista / salesRep solo para Administrator si backend lo soporta.
+- responsable (`salesRepId`) solo para Administrator.
 
 No mostrar:
 
@@ -690,7 +691,7 @@ No mostrar:
 - invitación por email;
 - activación por correo.
 
-### Crear / Editar usuario
+### Crear usuario
 
 El backend actual crea usuario con contraseña. Por lo tanto el formulario debe incluir:
 
@@ -699,16 +700,19 @@ El backend actual crea usuario con contraseña. Por lo tanto el formulario debe 
 - Rol: Administrator / SalesRep.
 - Contraseña.
 - Confirmar contraseña, validación frontend.
-- Estado, si backend lo soporta.
 
-Botón principal:
-
-- `Crear usuario` o `Guardar usuario`.
+Usar `Crear usuario` para el alta. Cambiar rol, desactivar y reactivar son acciones separadas.
 
 No usar:
 
 - `Confirmar y Enviar Invitación`;
 - texto “se enviará automáticamente un enlace de activación”.
+
+---
+
+### Configuración de la distribuidora
+
+Solo Administrator accede a `/configuracion`. La pantalla permite cambiar la política de stock, la política de precios, el prefijo y próximo número de pedido y la zona horaria.
 
 ---
 
@@ -734,9 +738,9 @@ No sobreconstruir componentes genéricos si todavía no hay necesidad real.
 
 ---
 
-## 16. Orden recomendado para Codex
+## 16. Implementación inicial (histórica)
 
-Si se está implementando desde cero o retomando una etapa cortada:
+Esta secuencia describe el arranque del proyecto. Al retomar una tarea, mantené la integración real de los módulos existentes y seguí la guía de desarrollo.
 
 1. Infraestructura frontend:
    - rutas;
@@ -785,6 +789,5 @@ Al terminar una etapa, reportar:
 - pantallas con datos reales;
 - pantallas con mocks;
 - funcionalidades omitidas por backend/MVP;
-- resultado de `pnpm lint`;
-- resultado de `pnpm build`.
+- resultado de `pnpm check` para código y de las validaciones adicionales del [proyecto](../../.agent-workflow/project.md) que correspondan.
 

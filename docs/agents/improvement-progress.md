@@ -1,5 +1,7 @@
 # Seguimiento de mejoras
 
+Registro histórico por etapa. Para el estado actual consultá la [guía de desarrollo](frontend-development-guide.md) y las [mejoras operativas](../validation/operational-improvements.md).
+
 ## Etapa 1 — Integridad y acceso
 
 Implementación frontend:
@@ -82,7 +84,7 @@ sin altas/críticas. No se forzó su versión mayor fuera de los rangos de ESLin
 CI frontend bloquea alertas altas/críticas incluyendo desarrollo. Vite usa import.meta.dirname
 para evitar la advertencia del cargador de configuración nativo.
 
-Los workflows están preparados, pero aún no ejecutados en GitHub. Auditoría backend limitada por
+Al cerrar esta etapa aún no se habían ejecutado los workflows en GitHub. Auditoría backend limitada por
 NU1900/acceso a NuGet. Revisión manual pendiente: `../validation/local-validation.md`.
 Inventario de cambios de estas etapas: `../validation/improvement-files.md`.
 

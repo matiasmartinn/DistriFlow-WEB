@@ -12,11 +12,12 @@ No guardar claves de firma JWT ni credenciales de base en variables VITE: son p�
 
 Ejecutar `pnpm check`. Incluye lint, regresiones controladas y build.
 Ejecutar `pnpm audit --prod` para producción y `pnpm audit` para incluir desarrollo, con conexión al registro.
-CI repite estos controles en Ubuntu con Node 22.12.0 y pnpm 10.0.0.
+CI ejecuta `pnpm check` y `pnpm audit --audit-level high` en Ubuntu con Node 22.12.0 y pnpm 10.0.0.
+Para [SignalR](../agents/realtime.md), usá una API con base aislada. `pnpm test:realtime` apunta al puerto 5117 por defecto. Si la instancia aislada usa el perfil HTTP en 5106, configurá `$env:REALTIME_API_URL = 'http://localhost:5106/api'` en PowerShell.
 Axios usa un override transitivo de follow-redirects 1.16.2 para corregir las alertas detectadas.
 Revisarlo al actualizar Axios; no eliminarlo sin repetir auditoría y pruebas.
 
-Resultado final de esta ronda: producción sin alertas; auditoría completa con 0 altas/críticas y
+Resultado histórico de las etapas 4 y 5: producción sin alertas; auditoría completa con 0 altas/críticas y
 1 moderada en minimatch 10.2.6, transitivo de ESLint/typescript-eslint. El registro propone >=11.0.1,
 fuera de la versión mayor declarada por esas herramientas. No se aplicó un override incompatible.
 Seguimiento: actualizar las herramientas cuando incorporen la corrección compatible o evaluar
