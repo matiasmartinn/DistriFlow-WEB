@@ -22,4 +22,4 @@
 - `docs/validation/local-validation.md`: reproducción y revisión manual (nuevo).
 - `docs/validation/improvement-files.md`: este inventario (nuevo).
 
-Sin rutas nuevas ni métricas ficticias. Dashboard continúa sin indicadores calculados.
+Sin rutas nuevas ni métricas ficticias. En esas etapas el dashboard aún no calculaba indicadores. La [integración posterior](operational-improvements.md) agregó métricas reales.

@@ -19,7 +19,7 @@ La sesión autenticada monta un `RealtimeProvider`, con una conexión de SignalR
 
 - `app/realtime/realtime-client.ts`: token de esa sesión, arranque, reintentos, reconexión y limpieza.
 - `app/realtime/realtime-provider.tsx`: ciclo de vida por token y vencimiento. Cierra la conexión al desmontarse o cambiar sesión.
-- `features/orders/hooks/subscribe-order-updates.ts`: agrupa eventos durante 100 ms e invalida listados y detalles afectados.
+- `features/orders/hooks/subscribe-order-updates.ts`: agrupa eventos durante 100 ms e invalida el dashboard, los listados y los detalles afectados.
 - `features/stock/hooks/subscribe-stock-updates.ts`: agrupa eventos e invalida stock y productos, incluidos los selectores de pedidos.
 - Los services siguen operando por HTTP. Los avisos no escriben datos de negocio en Zustand ni reemplazan respuestas HTTP.
 
@@ -33,8 +33,8 @@ La disponibilidad del producto seleccionado se consulta por su ID para actualiza
 
 ## Comprobaciones
 
-- `pnpm lint`, `pnpm build`, `pnpm test`.
+- `pnpm check` ejecuta lint, pruebas y build.
 - `pnpm test` incluye pruebas controladas de agrupación de eventos, reconexión, reintentos, limpieza y bloqueo del formulario ante cambios de versión/estado.
-- `pnpm test:realtime` requiere una API local recién compilada, predeterminadamente `http://localhost:5117/api`; admite `REALTIME_API_URL` solo para localhost/127.0.0.1. Crea tenants sintéticos con prefijo `realtime-`, usuarios y operaciones en la base de desarrollo. No usa producción ni elimina datos previos.
+- `pnpm test:realtime` requiere una API local recién compilada con una base aislada y descartable, predeterminadamente `http://localhost:5117/api`; admite `REALTIME_API_URL` solo para localhost/127.0.0.1. Crea tenants sintéticos con prefijo `realtime-`, usuarios y operaciones en esa base. No usa producción ni elimina datos previos.
 
 Se verificó la integración real con cinco conexiones. Falta la validación visual en navegador con dos sesiones; las pruebas controladas de componentes no la reemplazan. La entrega es eventual y los avisos no tienen persistencia. El despliegue inicial admite una sola instancia de API.

@@ -33,10 +33,10 @@ Provide the operational UI for onboarding, login, user administration, customers
 The frontend is organized by features and follows the project flow:
 
 ```text
-route -> page -> container -> component -> hook -> service -> apiClient -> API
+route -> page -> container -> hook -> service -> apiClient -> API
 ```
 
-Server state is handled with React Query. Cross-cutting session state is stored with Zustand. API calls are centralized through the Axios client in `src/app/api`.
+Containers compose presentation components. Server state is handled with React Query. Cross-cutting session state is stored with Zustand. API calls are centralized through the Axios client in `src/app/api`.
 
 ## Tech Stack
 
@@ -57,7 +57,7 @@ Server state is handled with React Query. Cross-cutting session state is stored 
 ```text
 src/
   app/          # API client, providers, router and layouts
-  features/     # auth, customers, orders, price-lists, products, settings, stock, users
+  features/     # auth, customers, dashboard, orders, price-lists, products, settings, stock, users
   shared/       # shared components, layout, models and utilities
   store/        # global session store
 public/
@@ -82,7 +82,7 @@ Required variable:
 Install dependencies:
 
 ```bash
-pnpm install
+pnpm install --frozen-lockfile
 ```
 
 Run locally:
@@ -107,16 +107,16 @@ Full local check (lint, controlled regressions and production build):
 
 ```bash
 pnpm check
-pnpm audit --prod
+pnpm audit --audit-level high
 ```
 
-CI runs the same checks on pushes and pull requests. The API integration suite is maintained
-in the backend repository. Browser checks are separate from these controlled regressions.
+CI runs the same checks on pushes and pull requests. Backend integration suites live in the API repository. WEB also provides
+`pnpm test:realtime` for [SignalR integration against an isolated API](docs/agents/realtime.md). Browser checks are separate from these controlled regressions.
 See [local validation](docs/validation/local-validation.md) and the
 [development guide](docs/agents/frontend-development-guide.md).
 
 Stock exposes current inventory and administrative entry/adjustment actions. The movement-history
-screen is outside the current MVP. Dashboard indicators are not yet calculated.
+screen is outside the current MVP. The dashboard uses `GET /Orders/dashboard` for role-scoped metrics and recent orders.
 
 Preview production build:
 
