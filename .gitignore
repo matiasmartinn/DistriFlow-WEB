@@ -44,6 +44,9 @@ docs/agents/*
 !docs/agents/frontend-development-guide.md
 !docs/agents/realtime.md
 !docs/agents/improvement-progress.md
+!docs/agents/issue-tracker.md
+!docs/agents/triage-labels.md
+!docs/agents/domain.md
 !docs/ui/
 docs/ui/*
 !docs/ui/distriflow-wireframes.md

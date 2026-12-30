@@ -2,6 +2,18 @@
 
 DistriFlow WEB is the React frontend for DistriFlow, a multi-tenant order-taking system for small distributors and their sales representatives.
 
+## Agent workflow
+
+Read the [project decisions](.agent-workflow/project.md) and [shared workflow](.agent-workflow/workflow.md). This repository keeps `AGENTS.md` local. In a fresh clone, create that file with the two links below before running workflow validation. Keep any existing local instructions.
+
+```md
+Read [project decisions](.agent-workflow/project.md) and the [shared workflow](.agent-workflow/workflow.md) before starting.
+```
+
+For GitHub access and shared issues, follow the [issue tracker guide](docs/agents/issue-tracker.md).
+The local `git df-gh` alias is specific to each clone. See also the [triage labels](docs/agents/triage-labels.md)
+and [domain terminology](docs/agents/domain.md).
+
 ## Objective
 
 Provide the operational UI for onboarding, login, user administration, customers, products, stock, price lists, distributor configuration and orders integrated with the DistriFlow API.
